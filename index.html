@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="ScholarPath — Student Scheme & Scholarship Platform. A design-thinking lab prototype to help students discover government scholarships and prepare applications." />
+  <meta name="theme-color" content="#4f46e5" />
+
+  <!-- PROTOTYPE NOTICE: This is a design-thinking lab demo. Not an official government service. -->
+
+  <title>ScholarPath — Student Scheme & Scholarship Platform (DTL Prototype)</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- PWA manifest hint -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ScholarPath" />
+</head>
+<body class="bg-gray-50 font-sans text-gray-900 antialiased">
+
+  <!-- APP ROOT -->
+  <div id="app">
+    <!-- Loading spinner shown while JS initialises -->
+    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-white">
+      <div class="text-center">
+        <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-4 animate-pulse">
+          <span class="text-white font-bold text-lg">S²</span>
+        </div>
+        <div class="text-gray-500 text-sm">Loading ScholarPath…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCRIPTS — load in dependency order
+       ========================================================= -->
+
+  <!-- 1. Demo data -->
+  <script src="js/data.js"></script>
+
+  <!-- 2. Core utilities, state, icons -->
+  <script src="js/core.js"></script>
+
+  <!-- 3. Page renderers -->
+  <script src="js/pages-public.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/pages-student.js"></script>
+  <script src="js/pages-faculty.js"></script>
+  <script src="js/pages-admin.js"></script>
+
+  <!-- 4. Event handlers -->
+  <script src="js/handlers.js"></script>
+
+  <!-- 5. Boot -->
+  <script>
+    // Initialise state (restore session if any)
+    AppState.init();
+
+    // Route based on current user or show landing
+    if (AppState.currentUser) {
+      const role = AppState.currentUser.role;
+      AppState.navigate(
+        role === 'student' ? 'student-dashboard'
+        : role === 'faculty' ? 'faculty-dashboard'
+        : 'admin-dashboard'
+      );
+    } else {
+      AppState.navigate('landing');
+    }
+
+    // Keyboard shortcut: Escape closes any open modal
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('selectionModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          closeSelectionModal();
+        }
+      }
+    });
+
+    // Simple accessibility: announce page changes to screen readers
+    const announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.setAttribute('aria-atomic', 'true');
+    announcer.className = 'sr-only';
+    document.body.appendChild(announcer);
+
+    const _origNavigate = AppState.navigate.bind(AppState);
+    AppState.navigate = function(page, params) {
+      _origNavigate(page, params);
+      announcer.textContent = document.title + ' — ' + page.replace(/-/g, ' ');
+    };
+
+    console.log('%c ScholarPath — DTL Prototype ', 'background:#4f46e5;color:white;font-size:14px;padding:4px 8px;border-radius:4px;');
+    console.log('%c⚠️ Demo prototype only. All data is sample content.', 'color:#b45309;font-size:12px;');
+  </script>
+</body>
+</html>

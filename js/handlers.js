@@ -1,0 +1,339 @@
+// ============================================================
+// EVENT HANDLERS — Attached after each render
+// ============================================================
+
+function attachHandlers() {
+  // Handlers are mostly inline onclick — this is the catch-all for keyboard focus fixes
+  // and any post-render setup.
+
+  // Fix: ensure all external links open safely
+  document.querySelectorAll('a[target="_blank"]').forEach(a => {
+    if (!a.rel) a.rel = 'noopener noreferrer';
+  });
+}
+
+// ============================================================
+// SCHEME ACTIONS
+// ============================================================
+function searchSchemes(e) {
+  e.preventDefault();
+  const q = document.getElementById('schemeSearch')?.value?.trim() || '';
+  const cat = document.getElementById('filterCat')?.value || '';
+  const edu = document.getElementById('filterEdu')?.value || '';
+  const state = document.getElementById('filterState')?.value || '';
+  AppState.navigate('schemes', { q, cat, edu, state });
+}
+
+function applyFilters() {
+  const q = document.getElementById('schemeSearch')?.value?.trim() || '';
+  const cat = document.getElementById('filterCat')?.value || '';
+  const edu = document.getElementById('filterEdu')?.value || '';
+  const state = document.getElementById('filterState')?.value || '';
+  AppState.navigate('schemes', { q, cat, edu, state });
+}
+
+function toggleSave(schemeId, e) {
+  if (e) e.stopPropagation();
+  const user = AppState.currentUser;
+  if (!user || user.role !== 'student') return;
+
+  // Find the actual user object in data and mutate
+  const dataUser = APP_DATA.getUserById(user.id);
+  if (!dataUser) return;
+
+  if (!dataUser.savedSchemes) dataUser.savedSchemes = [];
+  const idx = dataUser.savedSchemes.indexOf(schemeId);
+  if (idx >= 0) {
+    dataUser.savedSchemes.splice(idx, 1);
+    utils.toast('Removed from saved schemes');
+  } else {
+    dataUser.savedSchemes.push(schemeId);
+    utils.toast('Scheme saved! ✓');
+  }
+  AppState.refreshUser();
+  AppState.render();
+}
+
+function toggleReminder(schemeId) {
+  const user = AppState.currentUser;
+  if (!user) return;
+  const dataUser = APP_DATA.getUserById(user.id);
+  if (!dataUser) return;
+
+  if (!dataUser.reminderSchemes) dataUser.reminderSchemes = [];
+  const idx = dataUser.reminderSchemes.indexOf(schemeId);
+  if (idx >= 0) {
+    dataUser.reminderSchemes.splice(idx, 1);
+    utils.toast('Deadline reminder turned off (demo)');
+  } else {
+    dataUser.reminderSchemes.push(schemeId);
+    utils.toast('Deadline reminder set! 🔔 (demo — opt-in feature)');
+  }
+  AppState.refreshUser();
+  AppState.render();
+}
+
+function reportOutdated(schemeId) {
+  const user = AppState.currentUser;
+  if (!user) return;
+  
+  const existing = APP_DATA.outdatedReports.find(r => r.schemeId === schemeId && r.reportedBy === user.id && r.status === 'pending');
+  if (existing) {
+    utils.toast('You have already reported this scheme. Admin will review it.', 'info');
+    return;
+  }
+
+  const msg = prompt('Describe what appears to be outdated or incorrect (demo — no real submission):');
+  if (!msg) return;
+  
+  APP_DATA.outdatedReports.push({
+    id: 'or' + Date.now(),
+    schemeId,
+    reportedBy: user.id,
+    date: new Date().toISOString().split('T')[0],
+    message: msg,
+    status: 'pending'
+  });
+  utils.toast('Report submitted to admin. Thank you! (Demo)', 'success');
+}
+
+// ============================================================
+// ELIGIBILITY CHECK
+// ============================================================
+function checkEligibility(e, schemeId) {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const answers = {
+    category: data.get('category'),
+    gender: data.get('gender'),
+    income: data.get('income'),
+    eduLevel: data.get('eduLevel'),
+    state: data.get('state'),
+    cgpa: data.get('cgpa'),
+    aicte: data.get('aicte')
+  };
+  AppState.navigate('eligibility-result', { id: schemeId, answers });
+}
+
+// ============================================================
+// DOCUMENT CHECKLIST
+// ============================================================
+function toggleDocReady(key) {
+  const user = AppState.currentUser;
+  if (!user) return;
+  const dataUser = APP_DATA.getUserById(user.id);
+  if (!dataUser) return;
+  if (!dataUser.documents) dataUser.documents = {};
+  dataUser.documents[key] = !dataUser.documents[key];
+  AppState.refreshUser();
+  AppState.render();
+  utils.toast(dataUser.documents[key] ? '✓ Document marked as ready' : 'Document marked as not ready');
+}
+
+function simulateUpload(key, input) {
+  if (!input.files || input.files.length === 0) return;
+  const file = input.files[0];
+  utils.toast(`Demo upload: "${file.name}" — simulated, no real upload`, 'info');
+  
+  // Mark as ready
+  const user = AppState.currentUser;
+  const dataUser = APP_DATA.getUserById(user.id);
+  if (dataUser) {
+    if (!dataUser.documents) dataUser.documents = {};
+    dataUser.documents[key] = true;
+    AppState.refreshUser();
+    setTimeout(() => AppState.render(), 500);
+  }
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function markAllRead() {
+  const user = AppState.currentUser;
+  const dataUser = APP_DATA.getUserById(user.id);
+  if (dataUser && dataUser.notifications) {
+    dataUser.notifications.forEach(n => n.read = true);
+    AppState.refreshUser();
+    AppState.render();
+    utils.toast('All notifications marked as read');
+  }
+}
+
+// ============================================================
+// FACULTY ACTIONS
+// ============================================================
+let _selectionCsId = null;
+let _selectionStudentId = null;
+
+function shortlistApplicant(csId, studentId) {
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
+  const applicant = cs?.applicants.find(a => a.studentId === studentId);
+  if (!applicant || !cs) return;
+  
+  applicant.status = 'shortlisted';
+  cs.auditTrail.push({
+    action: 'Applicant Shortlisted',
+    by: AppState.currentUser.name,
+    date: new Date().toISOString().split('T')[0],
+    detail: `${applicant.name} shortlisted. Score: ${applicant.total}/100`
+  });
+
+  // Notify student
+  const student = APP_DATA.getUserById(studentId);
+  if (student) {
+    student.notifications.push({
+      id: 'n' + Date.now(),
+      type: 'selection',
+      title: 'You have been shortlisted!',
+      message: `You have been shortlisted for "${cs.name}". You will be notified of the final selection decision.`,
+      date: new Date().toISOString().split('T')[0],
+      read: false
+    });
+  }
+  utils.toast(`${applicant.name} shortlisted! ✓`, 'success');
+  AppState.render();
+}
+
+function showSelectionModal(csId, studentId, studentName) {
+  _selectionCsId = csId;
+  _selectionStudentId = studentId;
+  
+  const modal = document.getElementById('selectionModal');
+  const nameEl = document.getElementById('selectionStudentName');
+  if (modal) {
+    modal.classList.remove('hidden');
+    if (nameEl) nameEl.textContent = `Selecting: ${studentName}`;
+  }
+}
+
+function closeSelectionModal() {
+  const modal = document.getElementById('selectionModal');
+  if (modal) modal.classList.add('hidden');
+  _selectionCsId = null;
+  _selectionStudentId = null;
+}
+
+function confirmSelection() {
+  const reason = document.getElementById('selectionReason')?.value?.trim();
+  if (!reason) {
+    utils.toast('A written reason is required for selection.', 'error');
+    return;
+  }
+  if (reason.length < 20) {
+    utils.toast('Please provide a more detailed reason (at least 20 characters).', 'error');
+    return;
+  }
+
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === _selectionCsId);
+  const applicant = cs?.applicants.find(a => a.studentId === _selectionStudentId);
+  if (!cs || !applicant) return;
+
+  applicant.status = 'selected';
+  applicant.reason = reason;
+
+  cs.auditTrail.push({
+    action: 'Applicant Selected',
+    by: AppState.currentUser.name,
+    date: new Date().toISOString().split('T')[0],
+    detail: `${applicant.name} selected. Reason: ${reason}`
+  });
+
+  // Notify student
+  const student = APP_DATA.getUserById(_selectionStudentId);
+  if (student) {
+    student.notifications.push({
+      id: 'n' + Date.now(),
+      type: 'selection',
+      title: 'Congratulations! You have been selected! 🎉',
+      message: `You have been selected for "${cs.name}". Selection reason: ${reason}`,
+      date: new Date().toISOString().split('T')[0],
+      read: false
+    });
+    // Update application status
+    if (student.applications) {
+      const app = student.applications.find(a => a.schemeId === cs.id.replace('cs', 's'));
+      if (app) app.status = 'selected';
+    }
+  }
+
+  closeSelectionModal();
+  utils.toast(`${applicant.name} selected! ✓ Reason recorded.`, 'success');
+  AppState.render();
+}
+
+function declineApplicant(csId, studentId) {
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
+  const applicant = cs?.applicants.find(a => a.studentId === studentId);
+  if (!cs || !applicant) return;
+  
+  applicant.status = 'declined';
+  cs.auditTrail.push({
+    action: 'Applicant Declined',
+    by: AppState.currentUser.name,
+    date: new Date().toISOString().split('T')[0],
+    detail: `${applicant.name} declined.`
+  });
+
+  const student = APP_DATA.getUserById(studentId);
+  if (student) {
+    student.notifications.push({
+      id: 'n' + Date.now(),
+      type: 'system',
+      title: 'Application outcome',
+      message: `Your application for "${cs.name}" was not selected at this time. Please contact the scholarship coordinator for more information.`,
+      date: new Date().toISOString().split('T')[0],
+      read: false
+    });
+  }
+  utils.toast(`Application declined. Decision logged in audit trail.`);
+  AppState.render();
+}
+
+// ============================================================
+// SCHOLARSHIP CREATION (Demo)
+// ============================================================
+function createScholarship(e) {
+  e.preventDefault();
+  const form = e.target;
+  const name = form.name?.value?.trim();
+  if (!name) { utils.toast('Please enter a scholarship name.', 'error'); return; }
+  
+  const totalWeight = ['cgpa','income','attendance','achievements'].reduce((sum, k) => {
+    return sum + (Number(form[`w_${k}`]?.value) || 0);
+  }, 0);
+  
+  if (totalWeight !== 100) {
+    utils.toast(`Weights must total 100%. Current total: ${totalWeight}%`, 'error');
+    return;
+  }
+
+  utils.toast(`"${name}" created and criteria published! (Demo — not persisted permanently)`, 'success');
+  form.reset();
+}
+
+// ============================================================
+// FEEDBACK FORM
+// ============================================================
+function submitFeedback(e) {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const entry = {
+    task: data.get('task'),
+    completion: data.get('completion'),
+    clarity: data.get('clarity'),
+    fairness: data.get('fairness'),
+    confidence: data.get('confidence'),
+    navIssues: data.get('navIssues'),
+    other: data.get('other'),
+    submittedBy: AppState.currentUser?.name || 'Anonymous',
+    date: new Date().toISOString()
+  };
+  APP_DATA.feedback.push(entry);
+  utils.toast('Feedback submitted! Thank you for testing. 🙏', 'success');
+  form.reset();
+  // Show success message
+  setTimeout(() => AppState.navigate(AppState.currentUser.role === 'student' ? 'student-dashboard' : AppState.currentUser.role === 'faculty' ? 'faculty-dashboard' : 'admin-dashboard'), 1500);
+}

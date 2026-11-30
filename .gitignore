@@ -1,0 +1,78 @@
+# .gitignore — ScholarPath DTL Prototype
+
+# ============================================================
+# NEVER COMMIT — Secrets & credentials
+# ============================================================
+.env
+.env.*
+*.secret
+*.key
+*.pem
+*.p12
+secrets/
+credentials/
+
+# ============================================================
+# NEVER COMMIT — Real student or personal data
+# ============================================================
+# This prototype uses only demo data in js/data.js
+# Do not add any real student files, documents, or databases
+uploads/
+real-data/
+student-data/
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.docx
+*.xlsx
+# Exception: keep any placeholder assets
+!assets/placeholder.*
+!assets/*.svg
+
+# ============================================================
+# OS files
+# ============================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ============================================================
+# Editor files
+# ============================================================
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# ============================================================
+# If Node.js is ever added for tooling
+# ============================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp
+.pnp.js
+dist/
+build/
+.next/
+out/
+
+# ============================================================
+# Logs
+# ============================================================
+*.log
+logs/
+
+# ============================================================
+# Deployment artifacts (keep code, not build outputs)
+# ============================================================
+.vercel/
+.netlify/
