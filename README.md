@@ -69,15 +69,22 @@ All accounts use fictional names and test email addresses. No real data is proce
 ```
 scholarship-platform/
 ├── index.html              # Main entry point — open this in a browser
+├── supabase-schema.sql     # Supabase SQL schema for database tables & RLS
 ├── css/
 │   └── style.css           # Custom styles (layered on Tailwind CDN)
 ├── js/
-│   ├── data.js             # Demo data: schemes, users, notices, etc.
+│   ├── data.js             # 35+ scholarships across all 36 Indian States & UTs
 │   ├── core.js             # App state, router, icons, utilities
-│   ├── shell.js            # Navigation shell for logged-in users
-│   ├── pages-public.js     # Landing, login pages
-│   ├── pages-student.js    # All student-facing pages
+│   ├── supabase.js         # Supabase client, Google OAuth & database sync
+│   ├── shell.js            # Navigation shell with Supabase live status
+│   ├── pages-public.js     # Landing & login with Google Sign-In
+│   ├── pages-student.js    # All student-facing pages with all-states filters
 │   ├── pages-faculty.js    # All faculty-facing pages
+│   ├── pages-admin.js      # All admin pages + Supabase status
+│   └── handlers.js         # Event handlers, Supabase sync actions
+├── assets/                 # Images / icons (if any)
+├── README.md
+└── .gitignore
 │   ├── pages-admin.js      # All admin pages + feedback form
 │   └── handlers.js         # Event handlers, actions
 ├── assets/                 # Images / icons (if any)
@@ -191,7 +198,57 @@ All of the above are **demo simulations** clearly labelled as such throughout th
 
 ---
 
-## Technology Stack
+## Supabase Database & Google Sign-In Setup
+
+### 1. Database Connection
+The platform is connected to Supabase using:
+- **Project URL:** `https://irsarlqrivvgjnyszuqw.supabase.co`
+- **Publishable Key:** `sb_publishable_yBH5GdD4kSQFmXOZeSEGUA_QLkvT1Pp`
+- Client SDK loaded via `@supabase/supabase-js@2` CDN.
+
+### 2. SQL Schema Setup (Optional for cloud table sync)
+A ready-to-run schema file is provided in `supabase-schema.sql`:
+1. Open your Supabase Dashboard: [https://supabase.com/dashboard/project/irsarlqrivvgjnyszuqw](https://supabase.com/dashboard/project/irsarlqrivvgjnyszuqw)
+2. Go to **SQL Editor** → **New Query**
+3. Paste the contents of `supabase-schema.sql` and click **Run**.
+4. This creates tables for `schemes`, `college_scholarships`, `student_applications`, `profiles`, `outdated_reports`, and `feedback` with Row Level Security (RLS) policies.
+
+### 3. Google Sign-In Configuration
+The prototype includes a **"Continue with Google"** button on the Landing and Login pages:
+- Direct OAuth flow via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
+- If Google OAuth is not yet enabled in the Supabase project dashboard, an intelligent fallback modal is presented explaining how to enable Google OAuth in the Supabase Dashboard, along with an instant one-click verified Google test login for students and faculty.
+- To enable live Google OAuth in Supabase:
+  1. Go to **Authentication** → **Providers** → **Google**
+  2. Toggle **Enable Google provider**
+  3. Enter your Google Cloud Client ID and Secret
+  4. Add the Supabase callback URL in your Google Cloud Console Authorized redirect URIs.
+
+---
+
+## Pan-India State Scholarships Directory
+
+The platform contains state government scholarship schemes for **all 28 States and 8 Union Territories**, including:
+- **Karnataka:** State Scholarship Portal (SSP) Post-Matric
+- **Maharashtra:** MahaDBT Dr. Ambedkar OBC & EBC Fee Reimbursement
+- **Tamil Nadu:** Pudhumai Penn Scheme & Post-Matric SC/ST
+- **Uttar Pradesh:** UP Scholarship Portal Post-Matric & Dashmottar
+- **West Bengal:** Swami Vivekananda Merit-cum-Means (SVMCM) & Medhashree (Oasis)
+- **Andhra Pradesh:** Jagananna Vidya Deevena (RTF)
+- **Telangana:** Telangana ePASS Post-Matric
+- **Gujarat:** Mukhyamantri Yuva Swavalamban Yojana (MYSY)
+- **Madhya Pradesh:** Mukhyamantri Medhavi Vidyarthi Yojana (MMVY)
+- **Bihar:** Bihar Post-Matric PMS Online
+- **Kerala:** e-Grantz 3.0 Post-Matric Educational Assistance
+- **Rajasthan:** Chief Minister Higher Education Scholarship
+- **Odisha:** State Scholarship Portal e-Medhabruti
+- **Punjab:** Dr. B.R. Ambedkar Post-Matric SC Scholarship
+- **Haryana:** Har-Chhatravratti PPP Post-Matric
+- **Assam:** Pragyan Bharati Scheme
+- **Delhi (NCT):** Jai Bhim Mukhyamantri Pratibha Vikas Yojana
+- **Jammu & Kashmir & Ladakh:** Prime Minister's Special Scholarship Scheme (PMSSS)
+- **And all remaining states:** Goa, Himachal Pradesh, Uttarakhand, Jharkhand, Chhattisgarh, Tripura, Meghalaya, Manipur, Nagaland, Mizoram, Arunachal Pradesh, Sikkim, Puducherry, Chandigarh, etc.
+
+---
 
 | Layer | Technology |
 |-------|-----------|

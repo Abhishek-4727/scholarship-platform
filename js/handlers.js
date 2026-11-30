@@ -86,15 +86,19 @@ function reportOutdated(schemeId) {
   const msg = prompt('Describe what appears to be outdated or incorrect (demo — no real submission):');
   if (!msg) return;
   
-  APP_DATA.outdatedReports.push({
+  const reportObj = {
     id: 'or' + Date.now(),
     schemeId,
     reportedBy: user.id,
     date: new Date().toISOString().split('T')[0],
     message: msg,
     status: 'pending'
-  });
-  utils.toast('Report submitted to admin. Thank you! (Demo)', 'success');
+  };
+  APP_DATA.outdatedReports.push(reportObj);
+  if (window.SupabaseService) {
+    window.SupabaseService.submitOutdatedReport(reportObj);
+  }
+  utils.toast('Report submitted to admin. Thank you! (Demo + Supabase sync)', 'success');
 }
 
 // ============================================================
@@ -332,6 +336,9 @@ function submitFeedback(e) {
     date: new Date().toISOString()
   };
   APP_DATA.feedback.push(entry);
+  if (window.SupabaseService) {
+    window.SupabaseService.submitFeedback(entry);
+  }
   utils.toast('Feedback submitted! Thank you for testing. 🙏', 'success');
   form.reset();
   // Show success message

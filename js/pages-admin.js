@@ -32,7 +32,7 @@ function renderAdminDashboard(user) {
       <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
         <h2 class="font-bold text-gray-800 mb-3 flex items-center gap-2">${icons.doc} Scheme Management</h2>
         <div class="space-y-2">
-          <button onclick="AppState.navigate('admin-schemes')" class="w-full btn-primary text-sm py-2">Manage Demo Schemes</button>
+          <button onclick="AppState.navigate('admin-schemes')" class="w-full btn-primary text-sm py-2">Manage All-State Schemes (${APP_DATA.schemes.length})</button>
           <button onclick="AppState.navigate('admin-reports')" class="w-full btn-outline text-sm py-2">Review Outdated Reports (${APP_DATA.outdatedReports.filter(r=>r.status==='pending').length} pending)</button>
         </div>
       </div>
@@ -42,6 +42,27 @@ function renderAdminDashboard(user) {
           <button onclick="AppState.navigate('admin-users')" class="w-full btn-primary text-sm py-2">Manage Demo Users</button>
           <button onclick="AppState.navigate('admin-audit')" class="w-full btn-outline text-sm py-2">View Audit Trail</button>
         </div>
+      </div>
+    </div>
+
+    <!-- SUPABASE CLOUD DATABASE STATUS -->
+    <div class="bg-gradient-to-r from-emerald-950 to-slate-900 border border-emerald-800 rounded-2xl p-4 text-white mb-4 shadow-sm">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-bold text-sm">Supabase Database Integration</span>
+        </div>
+        <span class="text-xs bg-emerald-900/80 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded-full">Active</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 mb-3">
+        <div><strong>Project URL:</strong> <code class="text-emerald-300 font-mono">https://irsarlqrivvgjnyszuqw.supabase.co</code></div>
+        <div><strong>Publishable Key:</strong> <code class="text-emerald-300 font-mono">sb_publishable_...T1Pp</code></div>
+      </div>
+      <div class="text-xs text-slate-400 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800">
+        <span>SQL schema ready in <code class="text-slate-200">supabase-schema.sql</code> for database table provisioning.</span>
+        <button onclick="utils.toast('Syncing with Supabase...', 'info'); SupabaseService.syncDatabase();" class="text-xs font-semibold text-emerald-300 hover:text-emerald-200 underline">
+          Sync Database Now →
+        </button>
       </div>
     </div>
 

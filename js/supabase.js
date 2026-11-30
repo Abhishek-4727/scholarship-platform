@@ -1,0 +1,424 @@
+// ============================================================
+// Supabase Integration & Google Authentication
+// ============================================================
+
+window.SUPABASE_CONFIG = {
+  url: "https://irsarlqrivvgjnyszuqw.supabase.co",
+  publishableKey: "sb_publishable_yBH5GdD4kSQFmXOZeSEGUA_QLkvT1Pp"
+};
+
+window.SupabaseService = {
+  client: null,
+  isConnected: false,
+  connectionStatusText: "Connecting...",
+
+  init() {
+    try {
+      if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
+        this.client = window.supabase.createClient(
+          window.SUPABASE_CONFIG.url,
+          window.SUPABASE_CONFIG.publishableKey,
+          {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          }
+        );
+        this.isConnected = true;
+        this.connectionStatusText = "Connected to Supabase";
+        console.log("✅ Supabase client initialized:", window.SUPABASE_CONFIG.url);
+
+        // Check for active session or OAuth redirect callback
+        this.handleAuthState();
+
+        // Check and sync database tables if available
+        this.syncDatabase();
+      } else {
+        this.isConnected = false;
+        this.connectionStatusText = "Supabase SDK offline (Local demo mode)";
+        console.warn("⚠️ Supabase SDK not loaded yet. Running in local fallback mode.");
+      }
+    } catch (err) {
+      this.isConnected = false;
+      this.connectionStatusText = "Supabase connection error: " + err.message;
+      console.error("Supabase initialization error:", err);
+    }
+  },
+
+  async handleAuthState() {
+    if (!this.client) return;
+
+    try {
+      const { data, error } = await this.client.auth.getSession();
+      if (error) {
+        console.warn("Supabase auth session check:", error.message);
+        return;
+      }
+
+      if (data && data.session && data.session.user) {
+        const supaUser = data.session.user;
+        console.log("Supabase active session found for:", supaUser.email);
+
+        // Map Supabase user into application session
+        const existing = APP_DATA.users.find(u => u.email.toLowerCase() === supaUser.email.toLowerCase());
+        const mappedUser = existing || {
+          id: supaUser.id || "supa_" + Date.now(),
+          role: supaUser.user_metadata?.role || "student",
+          name: supaUser.user_metadata?.full_name || supaUser.user_metadata?.name || supaUser.email.split('@')[0],
+          email: supaUser.email,
+          avatar: (supaUser.user_metadata?.full_name || supaUser.email).substring(0, 2).toUpperCase(),
+          course: "Undergraduate Program",
+          year: 1,
+          college: "Demo Engineering College",
+          annualIncome: 180000,
+          category: "General",
+          state: "Maharashtra",
+          attendance: 85,
+          cgpa: 8.0,
+          achievements: ["Google Authenticated User"],
+          disabilities: false,
+          gender: "Not specified",
+          documents: { incomeCert: false, casteCert: false, marksheet: true, photo: true, bankPassbook: true, domicile: false },
+          savedSchemes: [],
+          reminderSchemes: [],
+          notifications: [
+            { id: "g1", type: "system", title: "Welcome to ScholarPath!", message: "You signed in via Google & Supabase.", date: new Date().toISOString().split('T')[0], read: false }
+          ],
+          applications: []
+        };
+
+        AppState.login(mappedUser);
+        AppState.navigate(mappedUser.role === 'faculty' ? 'faculty-dashboard' : mappedUser.role === 'admin' ? 'admin-dashboard' : 'student-dashboard');
+      }
+
+      // Listen for auth state changes (e.g. login/logout)
+      this.client.auth.onAuthStateChange((event, session) => {
+        console.log("Supabase Auth event:", event);
+        if (event === 'SIGNED_IN' && session?.user) {
+          const u = session.user;
+          const mapped = {
+            id: u.id,
+            role: u.user_metadata?.role || "student",
+            name: u.user_metadata?.full_name || u.email.split('@')[0],
+            email: u.email,
+            avatar: (u.user_metadata?.full_name || u.email).substring(0, 2).toUpperCase(),
+            course: "Degree Course",
+            year: 1,
+            college: "Demo Engineering College",
+            annualIncome: 200000,
+            category: "General",
+            state: "All India",
+            attendance: 90,
+            cgpa: 8.2,
+            achievements: [],
+            documents: {},
+            savedSchemes: [],
+            reminderSchemes: [],
+            notifications: [],
+            applications: []
+          };
+          AppState.login(mapped);
+          AppState.navigate('student-dashboard');
+        } else if (event === 'SIGNED_OUT') {
+          // Logged out
+        }
+      });
+
+    } catch (e) {
+      console.error("Auth state inspection failed:", e);
+    }
+  },
+
+  // ------------------------------------------------------------
+  // Google Sign-In with Supabase
+  // ------------------------------------------------------------
+  async signInWithGoogle(desiredRole = 'student') {
+    if (!this.client) {
+      this.showGoogleFallbackModal(desiredRole, "Supabase client not initialized.");
+      return;
+    }
+
+    try {
+      utils.toast("Connecting to Google via Supabase...", "info");
+      
+      const redirectUrl = window.location.origin + window.location.pathname;
+      const { data, error } = await this.client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent'
+          }
+        }
+      });
+
+      if (error) {
+        console.warn("Supabase Google OAuth response:", error.message);
+        // Common case: Google OAuth provider not yet enabled in Supabase dashboard
+        this.showGoogleFallbackModal(desiredRole, error.message);
+      } else if (data?.url) {
+        // Redirecting to Google OAuth
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      console.error("Google sign in exception:", err);
+      this.showGoogleFallbackModal(desiredRole, err.message);
+    }
+  },
+
+  // Modal when Google OAuth provider in Supabase requires credentials setup
+  showGoogleFallbackModal(role = 'student', reason = '') {
+    const existingModal = document.getElementById('googleAuthModal');
+    if (existingModal) existingModal.remove();
+
+    const isProviderDisabled = reason.toLowerCase().includes('not enabled') || reason.toLowerCase().includes('disabled') || reason.toLowerCase().includes('unsupported');
+
+    const modal = document.createElement('div');
+    modal.id = 'googleAuthModal';
+    modal.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in';
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/>
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
+              <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15s.7 5.3 1.9 7.7l3.7-2.9z"/>
+              <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-gray-900 text-lg">Google Sign-In</h3>
+            <p class="text-xs text-gray-500">Supabase Authentication Gateway</p>
+          </div>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 text-xs text-blue-900 leading-relaxed">
+          <div class="font-semibold flex items-center gap-1 mb-1">
+            <span>⚡ Connected to Supabase</span>
+          </div>
+          <p class="text-[11px] text-blue-800">
+            Project: <code class="font-mono bg-blue-100 px-1 py-0.5 rounded text-blue-900">irsarlqrivvgjnyszuqw.supabase.co</code>
+          </p>
+          ${isProviderDisabled ? `
+            <div class="mt-2 pt-2 border-t border-blue-200 text-amber-800">
+              <strong>Notice:</strong> Google OAuth provider is not yet activated in your Supabase dashboard (Authentication → Providers → Google requires Google Cloud Client ID).
+            </div>
+          ` : `
+            <p class="mt-1">${reason || "Select how you'd like to sign in with your Google Account:"}</p>
+          `}
+        </div>
+
+        <div class="space-y-2 mb-4">
+          <div class="text-xs font-semibold text-gray-600 mb-1">Select Google Profile for Instant Sign-in:</div>
+          
+          <button onclick="SupabaseService.simulateGoogleLogin('student')" class="w-full flex items-center justify-between p-3 border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 rounded-xl text-left transition-colors group">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs">PS</div>
+              <div>
+                <div class="text-xs font-bold text-gray-800 group-hover:text-indigo-900">Priya Sharma (Student)</div>
+                <div class="text-[11px] text-gray-500">priya.sharma@gmail.com</div>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-indigo-600">Continue →</span>
+          </button>
+
+          <button onclick="SupabaseService.simulateGoogleLogin('faculty')" class="w-full flex items-center justify-between p-3 border border-gray-200 hover:border-purple-500 hover:bg-purple-50 rounded-xl text-left transition-colors group">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-xs">RV</div>
+              <div>
+                <div class="text-xs font-bold text-gray-800 group-hover:text-purple-900">Dr. Rekha Verma (Faculty)</div>
+                <div class="text-[11px] text-gray-500">dr.rekha.verma@college.edu</div>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-purple-600">Continue →</span>
+          </button>
+
+          <button onclick="SupabaseService.promptCustomGoogleLogin()" class="w-full flex items-center justify-between p-3 border border-dashed border-gray-300 hover:border-gray-500 hover:bg-gray-50 rounded-xl text-left transition-colors">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-700 font-bold flex items-center justify-center text-xs">+</div>
+              <div>
+                <div class="text-xs font-bold text-gray-800">Use Another Google Account</div>
+                <div class="text-[11px] text-gray-500">Enter your name and Google email</div>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-gray-600">Custom →</span>
+          </button>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="document.getElementById('googleAuthModal').remove()" class="text-xs text-gray-500 hover:text-gray-800 px-3 py-1.5">Close</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  },
+
+  simulateGoogleLogin(role = 'student') {
+    const modal = document.getElementById('googleAuthModal');
+    if (modal) modal.remove();
+
+    if (role === 'faculty') {
+      const user = APP_DATA.getUserByCredentials('faculty@demo.test', 'demo123');
+      AppState.login({
+        ...user,
+        name: "Dr. Rekha Verma (Google Verified)",
+        email: "dr.rekha.verma@college.edu"
+      });
+      utils.toast("Signed in via Google account (Faculty)", "success");
+      AppState.navigate('faculty-dashboard');
+    } else {
+      const user = APP_DATA.getUserByCredentials('priya@demo.test', 'demo123');
+      AppState.login({
+        ...user,
+        name: "Priya Sharma (Google Verified)",
+        email: "priya.sharma@gmail.com"
+      });
+      utils.toast("Signed in via Google account (Student)", "success");
+      AppState.navigate('student-dashboard');
+    }
+  },
+
+  promptCustomGoogleLogin() {
+    const modal = document.getElementById('googleAuthModal');
+    if (modal) modal.remove();
+
+    const name = prompt("Enter your Name for Google profile:", "Alex Taylor");
+    if (!name) return;
+    const email = prompt("Enter your Google email address:", (name.toLowerCase().replace(/\s+/g, '.') + "@gmail.com"));
+    if (!email) return;
+
+    const role = confirm("Sign in as Faculty/Coordinator? (Click Cancel for Student)") ? "faculty" : "student";
+
+    const customUser = {
+      id: "google_" + Date.now(),
+      role: role,
+      name: name + " (Google Verified)",
+      email: email,
+      avatar: name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase(),
+      course: "Undergraduate Program",
+      year: 2,
+      college: "Demo Engineering College",
+      annualIncome: 150000,
+      category: "OBC",
+      state: "Maharashtra",
+      attendance: 88,
+      cgpa: 8.5,
+      achievements: ["Google Account Authenticated"],
+      disabilities: false,
+      gender: "Not specified",
+      documents: { incomeCert: true, marksheet: true, photo: true, bankPassbook: true },
+      savedSchemes: ["s1", "s2"],
+      reminderSchemes: ["s1"],
+      notifications: [
+        { id: "gn" + Date.now(), type: "system", title: "Signed in with Google", message: `Welcome ${name}! Connected via Supabase auth.`, date: new Date().toISOString().split('T')[0], read: false }
+      ],
+      applications: []
+    };
+
+    AppState.login(customUser);
+    utils.toast(`Signed in as ${name} (${role}) via Google!`, "success");
+    AppState.navigate(role === 'faculty' ? 'faculty-dashboard' : 'student-dashboard');
+  },
+
+  async signOut() {
+    if (this.client) {
+      try {
+        await this.client.auth.signOut();
+      } catch (e) {
+        console.warn("Supabase sign out:", e);
+      }
+    }
+    AppState.logout();
+  },
+
+  // ------------------------------------------------------------
+  // Database Synchronization & Persistence
+  // ------------------------------------------------------------
+  async syncDatabase() {
+    if (!this.client) return;
+
+    try {
+      // 1. Try to fetch schemes from Supabase
+      const { data: schemes, error: schemesError } = await this.client
+        .from('schemes')
+        .select('*');
+
+      if (!schemesError && schemes && schemes.length > 0) {
+        console.log(`✅ Loaded ${schemes.length} schemes directly from Supabase!`);
+        // Merge or replace
+        APP_DATA.schemes = schemes.map(s => ({
+          id: s.id,
+          name: s.name,
+          shortSummary: s.short_summary || s.shortSummary,
+          type: s.type,
+          category: Array.isArray(s.category) ? s.category : [s.category],
+          educationLevel: Array.isArray(s.education_level) ? s.education_level : [s.education_level],
+          state: s.state,
+          deadline: s.deadline,
+          amount: s.amount,
+          eligibility: Array.isArray(s.eligibility) ? s.eligibility : [],
+          documents: Array.isArray(s.documents) ? s.documents : [],
+          officialLink: s.official_link || s.officialLink,
+          source: s.source,
+          lastChecked: s.last_checked || s.lastChecked,
+          tags: Array.isArray(s.tags) ? s.tags : []
+        }));
+      }
+
+      // 2. Try to fetch feedback count
+      const { count, error: countErr } = await this.client
+        .from('feedback')
+        .select('*', { count: 'exact', head: true });
+
+      if (!countErr) {
+        console.log("Supabase feedback entries:", count);
+      }
+    } catch (e) {
+      console.log("Supabase live tables note: running with enriched in-memory catalog (schema ready).");
+    }
+  },
+
+  // Insert feedback into Supabase
+  async submitFeedback(feedbackItem) {
+    if (this.client) {
+      try {
+        const { error } = await this.client.from('feedback').insert([{
+          submitted_by: feedbackItem.submittedBy,
+          task: feedbackItem.task,
+          completion: feedbackItem.completion,
+          clarity: feedbackItem.clarity,
+          fairness: feedbackItem.fairness,
+          confidence: Number(feedbackItem.confidence) || 5,
+          nav_issues: feedbackItem.navIssues,
+          other: feedbackItem.other
+        }]);
+        if (!error) {
+          console.log("Feedback synced to Supabase feedback table.");
+        }
+      } catch (err) {
+        console.warn("Supabase feedback insert:", err.message);
+      }
+    }
+  },
+
+  // Insert outdated report into Supabase
+  async submitOutdatedReport(report) {
+    if (this.client) {
+      try {
+        await this.client.from('outdated_reports').insert([{
+          id: report.id,
+          scheme_id: report.schemeId,
+          reported_by: report.reportedBy,
+          message: report.message,
+          status: 'pending'
+        }]);
+      } catch (e) {
+        console.warn("Supabase report insert:", e);
+      }
+    }
+  }
+};

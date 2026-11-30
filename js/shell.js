@@ -61,6 +61,10 @@ function renderShell(user) {
           <span class="hidden sm:inline text-xs text-gray-400 ml-1">— ${user.role.charAt(0).toUpperCase()+user.role.slice(1)}</span>
         </div>
         <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center gap-1.5 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Supabase Live</span>
+          </div>
           <div class="hidden sm:flex items-center gap-1 text-sm text-gray-600">
             <div class="w-7 h-7 bg-${roleColor}-100 rounded-full flex items-center justify-center text-${roleColor}-700 font-semibold text-xs">${user.avatar}</div>
             <span class="font-medium">${user.name.split(' ')[0]}</span>

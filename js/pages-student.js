@@ -215,10 +215,9 @@ function renderSchemeDirectory(user, params = {}) {
             <option value="Diploma">Diploma</option>
           </select>
           <select id="filterState" onchange="applyFilters()" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="${filterState}" disabled selected>${filterState || 'State / All India'}</option>
-            <option value="">All States</option>
-            <option value="All India">All India</option>
-            <option value="Maharashtra">Maharashtra</option>
+            <option value="" ${!filterState ? 'selected' : ''}>All States & UTs</option>
+            <option value="All India" ${filterState==='All India'?'selected':''}>All India (Central)</option>
+            ${APP_DATA.allStates.map(st => `<option value="${st}" ${filterState===st?'selected':''}>${st}</option>`).join('')}
           </select>
         </div>
       </form>
@@ -499,12 +498,8 @@ function renderEligibilityCheck(user, params) {
         <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           <label class="block font-semibold text-gray-800 mb-2 text-sm">State of domicile</label>
           <select name="state" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">— Select —</option>
-            <option value="Maharashtra" ${user.state==='Maharashtra'?'selected':''}>Maharashtra</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Karnataka">Karnataka</option>
-            <option value="Tamil Nadu">Tamil Nadu</option>
-            <option value="Other">Other state</option>
+            <option value="">— Select Your State of Domicile —</option>
+            ${APP_DATA.allStates.map(st => `<option value="${st}" ${user.state===st?'selected':''}>${st}</option>`).join('')}
           </select>
         </div>
 
@@ -548,13 +543,13 @@ function renderEligibilityResult(user, params) {
   const checks = [];
 
   // Category check
-  const catReq = scheme.id === 's1' ? ['SC'] : scheme.id === 's2' ? ['OBC'] : ['All'];
+  const catReq = scheme.category || ['All'];
   if (catReq.includes('All')) {
     checks.push({ criterion: 'Social category', result: 'match', note: `This scheme is open to all categories. Your category (${answers.category}) is eligible.` });
   } else if (catReq.includes(answers.category)) {
-    checks.push({ criterion: 'Social category', result: 'match', note: `Your category (${answers.category}) matches the requirement.` });
+    checks.push({ criterion: 'Social category', result: 'match', note: `Your category (${answers.category}) matches the scheme requirements (${catReq.join(', ')}).` });
   } else {
-    checks.push({ criterion: 'Social category', result: 'nomatch', note: `This scheme requires ${catReq.join(' or ')} category. You selected ${answers.category}. ${catReq.includes('All') ? '' : 'You may not qualify under this criterion.'}` });
+    checks.push({ criterion: 'Social category', result: 'nomatch', note: `This scheme is designated for ${catReq.join(' or ')} category. You selected ${answers.category}.` });
   }
 
   // Gender check
