@@ -69,7 +69,7 @@ function renderShell(user) {
             <div class="w-7 h-7 bg-${roleColor}-100 rounded-full flex items-center justify-center text-${roleColor}-700 font-semibold text-xs">${user.avatar}</div>
             <span class="font-medium">${user.name.split(' ')[0]}</span>
           </div>
-          <button onclick="AppState.logout()" class="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors" title="Sign out">
+          <button onclick="SupabaseService.signOut()" class="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors" title="Sign out">
             ${icons.logout}
             <span class="hidden sm:inline">Sign out</span>
           </button>

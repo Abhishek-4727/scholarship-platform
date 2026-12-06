@@ -47,84 +47,105 @@ window.SupabaseService = {
     }
   },
 
+  mapSupabaseUser(supaUser) {
+    const desiredRole = sessionStorage.getItem('oauth_desired_role');
+    if (desiredRole) sessionStorage.removeItem('oauth_desired_role');
+
+    const existing = APP_DATA.users.find(u => u.email.toLowerCase() === supaUser.email.toLowerCase());
+    if (existing) return existing;
+
+    const role = supaUser.user_metadata?.role || (desiredRole === 'faculty' ? 'faculty' : 'student');
+    const fullName = supaUser.user_metadata?.full_name || supaUser.user_metadata?.name || supaUser.email.split('@')[0];
+
+    return {
+      id: supaUser.id || "supa_" + Date.now(),
+      role,
+      name: fullName,
+      email: supaUser.email,
+      avatar: fullName.substring(0, 2).toUpperCase(),
+      course: "Undergraduate Program",
+      year: 1,
+      college: "Demo Engineering College",
+      department: role === 'faculty' ? "Student Welfare" : undefined,
+      designation: role === 'faculty' ? "Scholarship Coordinator" : undefined,
+      annualIncome: 180000,
+      category: "General",
+      state: "Maharashtra",
+      attendance: 85,
+      cgpa: 8.0,
+      achievements: ["Google Authenticated User"],
+      disabilities: false,
+      gender: "Not specified",
+      documents: { incomeCert: false, casteCert: false, marksheet: true, photo: true, bankPassbook: true, domicile: false },
+      savedSchemes: [],
+      reminderSchemes: [],
+      notifications: [
+        { id: "g1", type: "system", title: "Welcome to ScholarPath!", message: "You signed in via Google & Supabase.", date: new Date().toISOString().split('T')[0], read: false }
+      ],
+      applications: []
+    };
+  },
+
+  navigateByRole(role) {
+    const target = role === 'faculty' ? 'faculty-dashboard' : role === 'admin' ? 'admin-dashboard' : 'student-dashboard';
+    AppState.navigate(target);
+  },
+
+  checkOAuthUrlError() {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const err = searchParams.get('error_description') || searchParams.get('error') || hashParams.get('error_description') || hashParams.get('error');
+    if (err) {
+      console.error("OAuth callback error:", err);
+      utils.toast("Google sign-in error: " + decodeURIComponent(err.replace(/\+/g, ' ')), "error");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  },
+
   async handleAuthState() {
     if (!this.client) return;
 
+    this.checkOAuthUrlError();
+
     try {
+      // Listen for auth state changes (register before getSession so no events are missed)
+      this.client.auth.onAuthStateChange((event, session) => {
+        console.log("Supabase Auth event:", event);
+        if (this._signingOut) return;
+
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+          if (!AppState.currentUser || AppState.currentUser.email.toLowerCase() !== session.user.email.toLowerCase()) {
+            const mapped = this.mapSupabaseUser(session.user);
+            AppState.login(mapped);
+            this.navigateByRole(mapped.role);
+          }
+          if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          if (AppState.currentUser) {
+            AppState.logout();
+          }
+        }
+      });
+
       const { data, error } = await this.client.auth.getSession();
       if (error) {
         console.warn("Supabase auth session check:", error.message);
         return;
       }
 
-      if (data && data.session && data.session.user) {
-        const supaUser = data.session.user;
-        console.log("Supabase active session found for:", supaUser.email);
-
-        // Map Supabase user into application session
-        const existing = APP_DATA.users.find(u => u.email.toLowerCase() === supaUser.email.toLowerCase());
-        const mappedUser = existing || {
-          id: supaUser.id || "supa_" + Date.now(),
-          role: supaUser.user_metadata?.role || "student",
-          name: supaUser.user_metadata?.full_name || supaUser.user_metadata?.name || supaUser.email.split('@')[0],
-          email: supaUser.email,
-          avatar: (supaUser.user_metadata?.full_name || supaUser.email).substring(0, 2).toUpperCase(),
-          course: "Undergraduate Program",
-          year: 1,
-          college: "Demo Engineering College",
-          annualIncome: 180000,
-          category: "General",
-          state: "Maharashtra",
-          attendance: 85,
-          cgpa: 8.0,
-          achievements: ["Google Authenticated User"],
-          disabilities: false,
-          gender: "Not specified",
-          documents: { incomeCert: false, casteCert: false, marksheet: true, photo: true, bankPassbook: true, domicile: false },
-          savedSchemes: [],
-          reminderSchemes: [],
-          notifications: [
-            { id: "g1", type: "system", title: "Welcome to ScholarPath!", message: "You signed in via Google & Supabase.", date: new Date().toISOString().split('T')[0], read: false }
-          ],
-          applications: []
-        };
-
-        AppState.login(mappedUser);
-        AppState.navigate(mappedUser.role === 'faculty' ? 'faculty-dashboard' : mappedUser.role === 'admin' ? 'admin-dashboard' : 'student-dashboard');
-      }
-
-      // Listen for auth state changes (e.g. login/logout)
-      this.client.auth.onAuthStateChange((event, session) => {
-        console.log("Supabase Auth event:", event);
-        if (event === 'SIGNED_IN' && session?.user) {
-          const u = session.user;
-          const mapped = {
-            id: u.id,
-            role: u.user_metadata?.role || "student",
-            name: u.user_metadata?.full_name || u.email.split('@')[0],
-            email: u.email,
-            avatar: (u.user_metadata?.full_name || u.email).substring(0, 2).toUpperCase(),
-            course: "Degree Course",
-            year: 1,
-            college: "Demo Engineering College",
-            annualIncome: 200000,
-            category: "General",
-            state: "All India",
-            attendance: 90,
-            cgpa: 8.2,
-            achievements: [],
-            documents: {},
-            savedSchemes: [],
-            reminderSchemes: [],
-            notifications: [],
-            applications: []
-          };
-          AppState.login(mapped);
-          AppState.navigate('student-dashboard');
-        } else if (event === 'SIGNED_OUT') {
-          // Logged out
+      if (data && data.session && data.session.user && !this._signingOut) {
+        const mappedUser = this.mapSupabaseUser(data.session.user);
+        console.log("Supabase active session found for:", mappedUser.email);
+        if (!AppState.currentUser || AppState.currentUser.email.toLowerCase() !== mappedUser.email.toLowerCase()) {
+          AppState.login(mappedUser);
+          this.navigateByRole(mappedUser.role);
         }
-      });
+        if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
 
     } catch (e) {
       console.error("Auth state inspection failed:", e);
@@ -135,6 +156,11 @@ window.SupabaseService = {
   // Google Sign-In with Supabase
   // ------------------------------------------------------------
   async signInWithGoogle(desiredRole = 'student') {
+    if (window.location.protocol === 'file:') {
+      utils.toast("Please open http://localhost:8080 (not file://) to use Google Sign-In.", "error");
+      return;
+    }
+
     if (!this.client) {
       this.showGoogleFallbackModal(desiredRole, "Supabase client not initialized.");
       return;
@@ -142,7 +168,8 @@ window.SupabaseService = {
 
     try {
       utils.toast("Connecting to Google via Supabase...", "info");
-      
+      sessionStorage.setItem('oauth_desired_role', desiredRole);
+
       const redirectUrl = window.location.origin + window.location.pathname;
       const { data, error } = await this.client.auth.signInWithOAuth({
         provider: 'google',
@@ -157,6 +184,7 @@ window.SupabaseService = {
 
       if (error) {
         console.warn("Supabase Google OAuth response:", error.message);
+        utils.toast("Supabase OAuth error: " + error.message, "error");
         // Common case: Google OAuth provider not yet enabled in Supabase dashboard
         this.showGoogleFallbackModal(desiredRole, error.message);
       } else if (data?.url) {
@@ -165,6 +193,7 @@ window.SupabaseService = {
       }
     } catch (err) {
       console.error("Google sign in exception:", err);
+      utils.toast("Google sign-in failed: " + err.message, "error");
       this.showGoogleFallbackModal(desiredRole, err.message);
     }
   },
@@ -324,15 +353,37 @@ window.SupabaseService = {
     AppState.navigate(role === 'faculty' ? 'faculty-dashboard' : 'student-dashboard');
   },
 
-  async signOut() {
-    if (this.client) {
-      try {
-        await this.client.auth.signOut();
-      } catch (e) {
-        console.warn("Supabase sign out:", e);
-      }
+  clearStoredAuthTokens() {
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('sb-') && k.includes('auth-token')) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (e) {
+      console.warn("Unable to clear localStorage tokens:", e);
     }
-    AppState.logout();
+  },
+
+  async signOut() {
+    this._signingOut = true;
+    sessionStorage.removeItem('oauth_desired_role');
+    sessionStorage.removeItem('currentUser');
+    try {
+      if (this.client) {
+        await Promise.race([
+          this.client.auth.signOut({ scope: 'local' }),
+          new Promise(resolve => setTimeout(resolve, 1500))
+        ]);
+      }
+    } catch (e) {
+      console.warn("Supabase sign out:", e);
+    } finally {
+      this.clearStoredAuthTokens();
+      AppState.logout();
+      this._signingOut = false;
+      utils.toast("Signed out", "info");
+    }
   },
 
   // ------------------------------------------------------------

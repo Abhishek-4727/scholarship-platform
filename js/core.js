@@ -24,6 +24,10 @@ window.AppState = {
   logout() {
     this.currentUser = null;
     sessionStorage.removeItem('currentUser');
+    sessionStorage.removeItem('oauth_desired_role');
+    if (window.SupabaseService && typeof window.SupabaseService.clearStoredAuthTokens === 'function') {
+      window.SupabaseService.clearStoredAuthTokens();
+    }
     this.navigate('landing');
   },
 
