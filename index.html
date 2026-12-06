@@ -4,7 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="ScholarPath — Student Scheme & Scholarship Platform. A design-thinking lab prototype to help students discover government scholarships, check eligibility guidance, and prepare documents." />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="theme-color" content="#13294b" />
+
+  <!-- Apply saved theme before paint to prevent flash -->
+  <script>
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem('scholarpath_theme');
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- PROTOTYPE NOTICE: Design Thinking Lab (DTL) Project Prototype. Not an official government service. -->
 
@@ -14,24 +26,59 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          fontFamily: { sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            warm: {
+              50: '#FAF7F2',
+              100: '#F4EFE6',
+              200: '#E8E0D2',
+              300: '#D6CBB8'
+            },
+            navy: {
+              50: '#F0F4F8',
+              100: '#D9E2EC',
+              200: '#BCCCDC',
+              500: '#334E68',
+              600: '#243B53',
+              700: '#1B314C',
+              800: '#13294B',
+              900: '#0F1E36',
+              950: '#091324'
+            },
+            saffron: {
+              50: '#FFF8EB',
+              100: '#FDECC8',
+              200: '#FBD38D',
+              500: '#D97706',
+              600: '#B45309',
+              700: '#92400E'
+            },
+            forest: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              600: '#15803D',
+              700: '#166534'
+            }
+          }
         }
       }
     }
   </script>
 
-  <!-- Inter font -->
+  <!-- Plus Jakarta Sans & Inter fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Supabase JS Client v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Custom styles -->
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261206b" />
 
   <!-- PWA manifest hint -->
   <meta name="mobile-web-app-capable" content="yes" />
@@ -39,17 +86,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ScholarPath" />
 </head>
-<body class="bg-gray-50 font-sans text-gray-900 antialiased">
+<body class="sp-body font-sans antialiased">
 
   <!-- APP ROOT -->
   <div id="app">
-    <!-- Loading spinner shown while JS initialises -->
-    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-white">
+    <div class="min-h-screen flex items-center justify-center sp-body">
       <div class="text-center">
-        <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-4 animate-pulse">
-          <span class="text-white font-bold text-lg">S²</span>
+        <div class="w-12 h-12 bg-navy-800 dark:bg-amber-500 rounded-xl flex items-center justify-center mx-auto mb-4 animate-pulse shadow-md">
+          <span class="text-white dark:text-navy-950 font-extrabold text-lg">S²</span>
         </div>
-        <div class="text-gray-500 text-sm font-medium">Loading ScholarPath…</div>
+        <div class="text-sm font-medium sp-text-secondary">Loading ScholarPath…</div>
       </div>
     </div>
   </div>
@@ -59,26 +105,29 @@
        ========================================================= -->
 
   <!-- 1. Demo data & State catalog -->
-  <script src="js/data.js?v=20261206"></script>
+  <script src="js/data.js?v=20261206b"></script>
 
-  <!-- 2. Core utilities, state, router, icons -->
-  <script src="js/core.js?v=20261206"></script>
+  <!-- 2. Core utilities, theme manager, state, router, icons -->
+  <script src="js/core.js?v=20261206b"></script>
 
   <!-- 3. Supabase client & Google OAuth Service -->
-  <script src="js/supabase.js?v=20261206"></script>
+  <script src="js/supabase.js?v=20261206b"></script>
 
   <!-- 4. Page renderers -->
-  <script src="js/pages-public.js?v=20261206"></script>
-  <script src="js/shell.js?v=20261206"></script>
-  <script src="js/pages-student.js?v=20261206"></script>
-  <script src="js/pages-faculty.js?v=20261206"></script>
-  <script src="js/pages-admin.js?v=20261206"></script>
+  <script src="js/pages-public.js?v=20261206b"></script>
+  <script src="js/shell.js?v=20261206b"></script>
+  <script src="js/pages-student.js?v=20261206b"></script>
+  <script src="js/pages-faculty.js?v=20261206b"></script>
+  <script src="js/pages-admin.js?v=20261206b"></script>
 
   <!-- 5. Event handlers -->
-  <script src="js/handlers.js?v=20261206"></script>
+  <script src="js/handlers.js?v=20261206b"></script>
 
   <!-- 6. Boot -->
   <script>
+    // Initialise theme manager
+    ThemeManager.init();
+
     // Initialise Supabase client
     SupabaseService.init();
 
@@ -124,7 +173,7 @@
       announcer.textContent = document.title + ' — ' + page.replace(/-/g, ' ');
     };
 
-    console.log('%c ScholarPath — DTL Prototype with Supabase & Google Auth ', 'background:#4f46e5;color:white;font-size:14px;padding:4px 8px;border-radius:4px;');
+    console.log('%c ScholarPath — DTL Prototype with Supabase & Google Auth ', 'background:#13294b;color:white;font-size:14px;padding:4px 8px;border-radius:4px;');
   </script>
 </body>
 </html>

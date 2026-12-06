@@ -1,5 +1,5 @@
 // ============================================================
-// PUBLIC PAGES — Landing, Login, Register with Google & Supabase
+// PUBLIC PAGES — Landing, Login, Register (Warm Navy + Saffron + Green)
 // ============================================================
 
 function renderPublicPage(page, params) {
@@ -10,7 +10,7 @@ function renderPublicPage(page, params) {
 
 function getGoogleIconSvg() {
   return `
-    <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
+    <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
@@ -20,76 +20,100 @@ function getGoogleIconSvg() {
 
 function renderLanding() {
   return `
-  <div class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50">
+  <div class="min-h-screen sp-body">
     <!-- DEMO & DATABASE STATUS BANNER -->
-    <div class="bg-gradient-to-r from-indigo-900 to-indigo-800 text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm">
+    <div class="bg-navy-900 dark:bg-navy-950 text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-navy-800">
       <div class="flex items-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="font-medium">⚡ Connected to Supabase DB</span>
-        <span class="hidden sm:inline text-indigo-200">| Project: irsarlqrivvgjnyszuqw.supabase.co</span>
+        <span class="font-medium">Prototype Demo · Sample Data Only</span>
+        <span class="hidden sm:inline text-navy-200">| Supabase Connected</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="bg-indigo-700/80 px-2 py-0.5 rounded text-[11px] font-medium text-emerald-300">🇮🇳 36 States & UTs Catalog</span>
-        <span class="text-amber-300 font-semibold text-[11px]">⚠️ DTL Project Prototype</span>
+        <span class="bg-navy-800 px-2 py-0.5 rounded text-[11px] font-medium text-amber-300 border border-navy-700">36 States & UTs</span>
+        <span class="text-emerald-300 font-medium text-[11px] hidden sm:inline">Official Portals Only</span>
       </div>
     </div>
 
     <!-- HEADER -->
-    <header class="bg-white shadow-sm sticky top-0 z-30">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
-            <span class="text-white font-extrabold text-sm">S²</span>
+    <header class="sp-header sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 bg-navy-800 dark:bg-amber-500 rounded-xl flex items-center justify-center shadow-sm">
+            <span class="text-white dark:text-navy-950 font-extrabold text-sm">S²</span>
           </div>
           <div>
-            <div class="font-bold text-indigo-950 text-sm leading-tight">Scholar<span class="text-indigo-600">Path</span></div>
-            <div class="text-[11px] text-gray-400 leading-none">Student Scheme & Scholarship Platform</div>
+            <div class="font-extrabold text-navy-900 dark:text-white text-base leading-tight tracking-tight">
+              Scholar<span class="text-saffron-500 dark:text-amber-400">Path</span>
+            </div>
+            <div class="text-[11px] sp-text-muted leading-none">Student Scheme & Scholarship Platform</div>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="SupabaseService.signInWithGoogle('student')" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 border border-gray-300 hover:border-gray-400 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-700 transition-colors shadow-sm">
+          ${ThemeManager.renderToggleButton()}
+          <button onclick="SupabaseService.signInWithGoogle('student')"
+            class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 border sp-border bg-white dark:bg-navy-900 hover:border-saffron-500 rounded-lg text-xs font-semibold sp-text-primary transition-colors shadow-sm">
             ${getGoogleIconSvg()}
-            <span>Sign in with Google</span>
+            <span>Google Sign In</span>
           </button>
-          <button onclick="AppState.navigate('login')" class="btn-primary text-xs px-3.5 py-1.5">Sign In</button>
+          <button onclick="AppState.navigate('login')" class="btn-primary text-xs px-3.5 py-2">Sign In</button>
         </div>
       </div>
     </header>
 
     <!-- HERO -->
-    <section class="max-w-5xl mx-auto px-4 pt-10 pb-8 text-center">
-      <div class="inline-flex items-center gap-2 bg-indigo-100/80 text-indigo-800 px-3 py-1 rounded-full text-xs font-semibold mb-4 border border-indigo-200/60">
-        ${icons.shield} Design Thinking Lab Prototype · Powered by Supabase
+    <section class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center">
+      <div class="inline-flex items-center gap-2 bg-saffron-50 dark:bg-amber-950/50 text-saffron-700 dark:text-amber-300 px-3.5 py-1 rounded-full text-xs font-semibold mb-4 border border-saffron-200 dark:border-amber-800">
+        ${icons.shield} Design Thinking Lab Prototype · Guidance Only (Not Official)
       </div>
-      <h1 class="text-3xl sm:text-5xl font-black text-gray-900 mb-4 tracking-tight leading-tight">
-        Discover Scholarships.<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-600">Across Every Indian State.</span>
+      <h1 class="text-3xl sm:text-5xl font-extrabold sp-text-primary mb-4 tracking-tight leading-tight">
+        Discover Scholarships.<br>
+        <span class="text-saffron-600 dark:text-amber-400">Prepare Clearly.</span>
+        <span class="text-forest-600 dark:text-emerald-400">Apply Officially.</span>
       </h1>
-      <p class="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto mb-6 leading-relaxed">
-        Find verified central and state government scholarships across all 36 Indian states and Union Territories. Understand likely eligibility, prepare essential documents, and reach official portals safely.
+      <p class="sp-text-secondary text-sm sm:text-base max-w-2xl mx-auto mb-7 leading-relaxed">
+        Help students across India find relevant government schemes, understand likely eligibility, organize required documents, and reach official portals—while giving college faculty a fair, explainable selection workspace.
       </p>
 
+      <!-- 4-STEP JOURNEY PREVIEW -->
+      <div class="max-w-3xl mx-auto mb-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
+        ${[
+          { num: '1', title: 'Discover', desc: 'Search & filter schemes by state & category', accent: 'bg-navy-800 text-white dark:bg-amber-500 dark:text-navy-950' },
+          { num: '2', title: 'Check eligibility', desc: 'Guided check with clear match reasons', accent: 'bg-saffron-500 text-white dark:bg-amber-400 dark:text-navy-950' },
+          { num: '3', title: 'Prepare documents', desc: 'Scheme checklist & readiness tracker', accent: 'bg-forest-600 text-white dark:bg-emerald-500 dark:text-navy-950' },
+          { num: '4', title: 'Apply', desc: 'Handoff to official government portal', accent: 'bg-navy-700 text-white dark:bg-slate-200 dark:text-navy-950' }
+        ].map(step => `
+          <div class="sp-card p-3">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="w-5 h-5 rounded-full ${step.accent} text-[11px] font-bold flex items-center justify-center flex-shrink-0">${step.num}</span>
+              <span class="font-bold text-xs sp-text-primary">${step.title}</span>
+            </div>
+            <p class="text-[11px] sp-text-muted leading-snug">${step.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+
       <!-- GOOGLE SIGN IN PROMINENT ACTION -->
-      <div class="max-w-md mx-auto mb-8 bg-white p-4 rounded-2xl shadow-md border border-indigo-100">
-        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Quick One-Click Sign In</div>
-        <button onclick="SupabaseService.signInWithGoogle('student')" 
-          class="w-full flex items-center justify-center gap-3 py-3 px-4 border border-gray-300 hover:border-gray-400 hover:bg-gray-50 active:bg-gray-100 rounded-xl font-semibold text-gray-800 text-sm transition-all shadow-sm hover:shadow">
+      <div class="max-w-md mx-auto mb-6 sp-card p-4">
+        <div class="text-[11px] font-bold sp-text-muted uppercase tracking-wider mb-2.5">Quick Student Sign In</div>
+        <button onclick="SupabaseService.signInWithGoogle('student')"
+          class="w-full flex items-center justify-center gap-3 py-2.5 px-4 border sp-border bg-white dark:bg-navy-950 hover:border-saffron-500 rounded-xl font-semibold sp-text-primary text-sm transition-all shadow-sm">
           ${getGoogleIconSvg()}
           <span>Continue with Google</span>
         </button>
-        <div class="mt-2.5 text-[11px] text-gray-400">
-          Integrated with Supabase Auth & Google OAuth
+        <div class="mt-2 text-[11px] sp-text-muted">
+          Authenticated via Supabase Auth · Official applications remain external
         </div>
       </div>
 
       <!-- ROLE-SPECIFIC BUTTONS -->
       <div class="flex flex-col sm:flex-row gap-3 justify-center">
-        <button onclick="AppState.navigate('login', {role:'student'})" class="btn-primary text-sm px-6 py-3 flex items-center justify-center gap-2 shadow-sm">
+        <button onclick="AppState.navigate('login', {role:'student'})" class="btn-primary text-sm px-6 py-3 shadow-sm">
           ${icons.user} Student Portal Sign In
         </button>
-        <button onclick="AppState.navigate('login', {role:'faculty'})" class="btn-secondary text-sm px-6 py-3 flex items-center justify-center gap-2">
+        <button onclick="AppState.navigate('login', {role:'faculty'})" class="btn-secondary text-sm px-6 py-3">
           ${icons.award} Faculty / Coordinator Sign In
         </button>
-        <button onclick="AppState.navigate('login', {role:'admin'})" class="btn-outline text-sm px-6 py-3 flex items-center justify-center gap-2">
+        <button onclick="AppState.navigate('login', {role:'admin'})" class="btn-outline text-sm px-6 py-3">
           ${icons.settings} Admin Dashboard
         </button>
       </div>
@@ -97,72 +121,55 @@ function renderLanding() {
 
     <!-- ALL STATES COVERAGE STRIP -->
     <section class="max-w-5xl mx-auto px-4 py-4">
-      <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-indigo-950 text-white rounded-2xl p-5 shadow-sm border border-indigo-800">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-3">
+      <div class="bg-navy-900 dark:bg-navy-950 text-white rounded-2xl p-5 shadow-sm border border-navy-800">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-3">
           <div>
-            <div class="text-amber-400 font-bold text-xs uppercase tracking-wide">Pan-India Coverage</div>
-            <h3 class="text-lg font-extrabold text-white">Scholarships for all 28 States & 8 Union Territories</h3>
+            <div class="text-amber-400 font-bold text-xs uppercase tracking-wide">Pan-India Directory</div>
+            <h2 class="text-lg font-extrabold text-white">Schemes for All 28 States & 8 Union Territories</h2>
           </div>
-          <button onclick="quickLogin('priya@demo.test', 'demo123'); setTimeout(() => AppState.navigate('schemes'), 100);" 
-            class="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors whitespace-nowrap shadow-sm">
-            Browse All State Schemes →
+          <button onclick="quickLogin('priya@demo.test', 'demo123'); setTimeout(() => AppState.navigate('schemes'), 100);"
+            class="bg-saffron-500 hover:bg-amber-400 text-navy-950 text-xs font-bold px-4 py-2 rounded-xl transition-colors whitespace-nowrap shadow-sm">
+            Explore All State Schemes →
           </button>
         </div>
-        <div class="flex flex-wrap gap-1.5 text-xs text-indigo-200">
-          ${APP_DATA.allStates.slice(0, 16).map(st => `<span class="bg-white/10 px-2 py-0.5 rounded-full">${st}</span>`).join('')}
-          <span class="bg-white/10 px-2 py-0.5 rounded-full font-semibold text-amber-300">+20 more States & UTs</span>
+        <div class="flex flex-wrap gap-1.5 text-xs text-navy-100">
+          ${APP_DATA.allStates.slice(0, 16).map(st => `<span class="bg-white/10 px-2.5 py-0.5 rounded-full">${st}</span>`).join('')}
+          <span class="bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full font-semibold">+20 more States & UTs</span>
         </div>
-      </div>
-    </section>
-
-    <!-- WHAT THIS PLATFORM DOES -->
-    <section class="max-w-5xl mx-auto px-4 py-6">
-      <h2 class="text-lg font-bold text-gray-800 mb-4 text-center">Core Platform Features</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        ${[
-          { icon: icons.search, title: 'State & Central Directory', desc: 'Browse official government scholarship portals from Karnataka (SSP), Maharashtra (MahaDBT), UP, West Bengal, Kerala, and more.' },
-          { icon: icons.checkCircle, title: 'Likely Eligibility Check', desc: 'Interactive guidance checking category, domicile state, income, and CGPA thresholds with clear criteria breakdown.' },
-          { icon: icons.doc, title: 'Document Readiness', desc: 'State-specific document checklists with simulated uploads and explanations for required revenue certificates.' },
-          { icon: icons.shield, title: 'Fair College Selection', desc: 'Faculty scholarship management with published criteria, weighted ranking breakdown, and transparent audit logging.' }
-        ].map(f => `
-          <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-center hover:shadow-md transition-shadow">
-            <div class="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center mx-auto mb-2.5 text-indigo-600">${f.icon}</div>
-            <h3 class="font-bold text-gray-800 mb-1.5 text-xs sm:text-sm">${f.title}</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">${f.desc}</p>
-          </div>
-        `).join('')}
       </div>
     </section>
 
     <!-- DEMO ACCOUNTS -->
-    <section class="max-w-5xl mx-auto px-4 py-4">
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-indigo-100">
-        <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2 text-sm">${icons.shield} Demo Accounts for Testing</h3>
+    <section class="max-w-5xl mx-auto px-4 py-5">
+      <div class="sp-card p-5">
+        <h2 class="font-bold sp-text-primary mb-3 flex items-center gap-2 text-sm">${icons.shield} Demo Accounts for User Testing (Sample Data)</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
           ${[
-            { role: 'Student (Priya Sharma)', email: 'priya@demo.test', pass: 'demo123', color: 'blue', state: 'Maharashtra' },
-            { role: 'Student (Arjun Mehta)', email: 'arjun@demo.test', pass: 'demo123', color: 'blue', state: 'Maharashtra' },
-            { role: 'Faculty Coordinator', email: 'faculty@demo.test', pass: 'demo123', color: 'purple', state: 'Demo College' },
+            { role: 'Student · Priya Sharma', email: 'priya@demo.test', pass: 'demo123', badge: 'bg-forest-50 text-forest-700 border-forest-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' },
+            { role: 'Student · Arjun Mehta', email: 'arjun@demo.test', pass: 'demo123', badge: 'bg-forest-50 text-forest-700 border-forest-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' },
+            { role: 'Faculty · Dr. Rekha Verma', email: 'faculty@demo.test', pass: 'demo123', badge: 'bg-saffron-50 text-saffron-700 border-saffron-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' }
           ].map(a => `
-            <div class="bg-${a.color}-50/60 rounded-xl p-3 border border-${a.color}-100">
-              <div class="font-bold text-${a.color}-900 text-xs uppercase tracking-wide mb-1">${a.role}</div>
-              <div class="text-gray-700 font-mono text-xs">${a.email}</div>
-              <div class="text-gray-500 text-[11px] mb-2">Password: <span class="font-mono text-gray-700 font-semibold">${a.pass}</span></div>
-              <button onclick="quickLogin('${a.email}', '${a.pass}')" class="text-xs font-semibold text-${a.color}-600 hover:text-${a.color}-800 underline">Sign in as ${a.role.split(' ')[0]} →</button>
+            <div class="sp-card-muted p-3.5">
+              <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border mb-2 ${a.badge}">${a.role}</span>
+              <div class="sp-text-primary font-mono text-xs">${a.email}</div>
+              <div class="sp-text-muted text-[11px] mb-2.5">Password: <span class="font-mono font-semibold sp-text-secondary">${a.pass}</span></div>
+              <button onclick="quickLogin('${a.email}', '${a.pass}')" class="text-xs font-bold text-navy-800 dark:text-amber-400 hover:underline">
+                Quick Sign In →
+              </button>
             </div>
           `).join('')}
         </div>
-        <div class="mt-3 bg-gray-50 rounded-xl p-3 text-xs text-gray-600 flex items-center justify-between flex-wrap gap-2">
-          <div><span class="font-bold text-gray-700">Admin Account:</span> admin@demo.test / admin123</div>
-          <button onclick="quickLogin('admin@demo.test', 'admin123')" class="text-indigo-600 hover:underline font-semibold">Sign in as Admin →</button>
+        <div class="mt-3 sp-card-muted p-3 text-xs sp-text-secondary flex items-center justify-between flex-wrap gap-2">
+          <div><span class="font-bold sp-text-primary">Admin Demo:</span> <span class="font-mono">admin@demo.test</span> / <span class="font-mono">admin123</span></div>
+          <button onclick="quickLogin('admin@demo.test', 'admin123')" class="text-navy-800 dark:text-amber-400 hover:underline font-bold">Sign in as Admin →</button>
         </div>
       </div>
     </section>
 
     <!-- FOOTER -->
-    <footer class="border-t border-gray-200 mt-8 py-6 text-center text-xs text-gray-500">
-      <p class="font-medium">ScholarPath — Design Thinking Lab (DTL) Prototype · Connected to Supabase</p>
-      <p class="mt-1">All data is simulated demo content. Official scholarship applications must be made on the respective official government portals.</p>
+    <footer class="border-t sp-border mt-6 py-6 text-center text-xs sp-text-muted px-4">
+      <p class="font-semibold sp-text-secondary">ScholarPath — Design Thinking Lab (DTL) Prototype · Not an official government service</p>
+      <p class="mt-1">All scheme and student data is sample demo content. Official applications must be submitted on official portals such as <a href="https://scholarships.gov.in" target="_blank" rel="noopener noreferrer" class="text-saffron-600 dark:text-amber-400 hover:underline font-medium">scholarships.gov.in</a>.</p>
     </footer>
   </div>`;
 }
@@ -170,87 +177,84 @@ function renderLanding() {
 function renderLogin(params = {}) {
   const roleHints = {
     student: { email: 'priya@demo.test', pass: 'demo123', label: 'Student' },
-    faculty: { email: 'faculty@demo.test', pass: 'demo123', label: 'Faculty' },
+    faculty: { email: 'faculty@demo.test', pass: 'demo123', label: 'Faculty / Coordinator' },
     admin: { email: 'admin@demo.test', pass: 'admin123', label: 'Admin' }
   };
   const hint = params.role ? roleHints[params.role] : null;
 
   return `
-  <div class="min-h-screen bg-gradient-to-br from-indigo-50 to-white flex flex-col">
-    <!-- DEMO BANNER -->
-    <div class="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-800">
-      <strong>⚠️ DEMO PROTOTYPE</strong> — Sign in using Google or the demo credentials below.
+  <div class="min-h-screen sp-body flex flex-col">
+    <!-- TOP BAR -->
+    <div class="bg-saffron-50 dark:bg-amber-950/40 border-b border-saffron-200 dark:border-amber-800/60 px-4 py-2 flex items-center justify-between text-xs text-saffron-700 dark:text-amber-300">
+      <span><strong>⚠️ DEMO PROTOTYPE</strong> — Sample testing accounts & Google Sign-In.</span>
+      ${ThemeManager.renderToggleButton(true)}
     </div>
 
     <div class="flex-1 flex items-center justify-center px-4 py-8">
       <div class="w-full max-w-sm">
         <div class="text-center mb-6">
-          <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md">
-            <span class="text-white font-black text-xl">S²</span>
+          <div class="w-12 h-12 bg-navy-800 dark:bg-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-md">
+            <span class="text-white dark:text-navy-950 font-black text-xl">S²</span>
           </div>
-          <h1 class="text-2xl font-black text-gray-900 tracking-tight">ScholarPath</h1>
-          <p class="text-xs text-gray-500 mt-1">Sign in with Google or your role credentials</p>
+          <h1 class="text-2xl font-extrabold sp-text-primary tracking-tight">ScholarPath</h1>
+          <p class="text-xs sp-text-muted mt-1">${hint ? `Signing in as ${hint.label}` : 'Sign in with Google or your demo role credentials'}</p>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
-          
+        <div class="sp-card p-6">
           <!-- GOOGLE SIGN IN BUTTON -->
-          <button onclick="SupabaseService.signInWithGoogle('${params.role || 'student'}')" 
-            class="w-full flex items-center justify-center gap-3 py-2.5 px-4 border border-gray-300 hover:border-gray-400 hover:bg-gray-50 active:bg-gray-100 rounded-xl font-semibold text-gray-700 text-sm transition-all shadow-sm mb-4">
+          <button onclick="SupabaseService.signInWithGoogle('${params.role || 'student'}')"
+            class="w-full flex items-center justify-center gap-3 py-2.5 px-4 border sp-border bg-white dark:bg-navy-950 hover:border-saffron-500 rounded-xl font-semibold sp-text-primary text-sm transition-all shadow-sm mb-4">
             ${getGoogleIconSvg()}
             <span>Sign in with Google</span>
           </button>
 
           <!-- DIVIDER -->
           <div class="flex items-center gap-3 mb-4">
-            <div class="flex-1 h-px bg-gray-200"></div>
-            <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">or with demo email</span>
-            <div class="flex-1 h-px bg-gray-200"></div>
+            <div class="flex-1 h-px bg-warm-200 dark:bg-navy-700"></div>
+            <span class="text-[11px] font-semibold sp-text-muted uppercase tracking-wider">or with demo email</span>
+            <div class="flex-1 h-px bg-warm-200 dark:bg-navy-700"></div>
           </div>
 
-          <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2 text-xs mb-4"></div>
-          
+          <div id="login-error" class="hidden bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg px-3 py-2 text-xs mb-4"></div>
+
           <form id="loginForm" onsubmit="handleLogin(event)">
             <div class="mb-3.5">
-              <label class="block text-xs font-semibold text-gray-700 mb-1" for="loginEmail">Email address</label>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1" for="loginEmail">Email address</label>
               <input type="email" id="loginEmail" value="${hint ? hint.email : ''}" required
-                class="form-input"
-                placeholder="your@email.com" />
+                class="form-input" placeholder="your@email.com" />
             </div>
             <div class="mb-4">
-              <label class="block text-xs font-semibold text-gray-700 mb-1" for="loginPass">Password</label>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1" for="loginPass">Password</label>
               <input type="password" id="loginPass" value="${hint ? hint.pass : ''}" required
-                class="form-input"
-                placeholder="Enter password" />
+                class="form-input" placeholder="Enter password" />
             </div>
             <button type="submit" class="w-full btn-primary py-2.5 font-bold text-sm shadow-sm">Sign In</button>
           </form>
-          
+
           <!-- QUICK DEMO LOGINS -->
-          <div class="mt-5 pt-4 border-t border-gray-100">
-            <div class="text-xs text-gray-500 mb-2 font-semibold">Quick test logins:</div>
+          <div class="mt-5 pt-4 border-t sp-divider">
+            <div class="text-xs sp-text-muted mb-2 font-semibold">Quick test logins:</div>
             <div class="grid grid-cols-2 gap-2">
               ${[
                 { label: 'Student (Priya)', e: 'priya@demo.test', p: 'demo123' },
                 { label: 'Student (Arjun)', e: 'arjun@demo.test', p: 'demo123' },
                 { label: 'Faculty / Coord', e: 'faculty@demo.test', p: 'demo123' },
                 { label: 'Admin', e: 'admin@demo.test', p: 'admin123' }
-              ].map(d => `<button onclick="quickLogin('${d.e}','${d.p}')" class="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors text-left font-medium truncate">${d.label}</button>`).join('')}
+              ].map(d => `<button onclick="quickLogin('${d.e}','${d.p}')" class="text-xs border sp-border rounded-lg px-2.5 py-1.5 hover:border-saffron-500 sp-card-muted sp-text-primary transition-colors text-left font-medium truncate">${d.label}</button>`).join('')}
             </div>
           </div>
 
-          <!-- SUPABASE STATUS FOOTER IN CARD -->
-          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+          <div class="mt-4 pt-3 border-t sp-divider flex items-center justify-between text-[11px] sp-text-muted">
             <span class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>Supabase Connected</span>
             </span>
-            <span class="font-mono text-[10px]">v2.x</span>
+            <span class="font-mono text-[10px]">Auth v2</span>
           </div>
         </div>
 
         <div class="text-center mt-4">
-          <button onclick="AppState.navigate('landing')" class="text-xs font-semibold text-indigo-600 hover:underline">← Back to landing page</button>
+          <button onclick="AppState.navigate('landing')" class="text-xs font-semibold text-navy-800 dark:text-amber-400 hover:underline">← Back to landing page</button>
         </div>
       </div>
     </div>

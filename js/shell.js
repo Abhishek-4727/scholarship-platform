@@ -1,5 +1,5 @@
 // ============================================================
-// SHELL — Navigation wrapper for logged-in users
+// SHELL — Role-separated Navigation Shell + Light/Dark Switch
 // ============================================================
 
 function renderShell(user) {
@@ -8,31 +8,35 @@ function renderShell(user) {
   const unread = utils.unreadCount(user);
 
   const studentNav = [
-    { id: 'student-dashboard', label: 'Dashboard', icon: icons.home },
-    { id: 'schemes', label: 'Schemes', icon: icons.search },
+    { id: 'student-dashboard', label: 'Discover', icon: icons.home },
+    { id: 'schemes', label: 'All Schemes', icon: icons.search },
     { id: 'saved-schemes', label: 'Saved', icon: icons.bookmark },
     { id: 'my-applications', label: 'Applications', icon: icons.doc },
-    { id: 'notifications', label: 'Notifications', icon: icons.bell, badge: unread },
+    { id: 'notifications', label: 'Updates', icon: icons.bell, badge: unread },
     { id: 'student-profile', label: 'Profile', icon: icons.user }
   ];
   const facultyNav = [
     { id: 'faculty-dashboard', label: 'Dashboard', icon: icons.home },
-    { id: 'faculty-scholarship-setup', label: 'Scholarships', icon: icons.award },
+    { id: 'faculty-scholarship-setup', label: 'Criteria & Setup', icon: icons.award },
     { id: 'faculty-applicants', label: 'Applicants', icon: icons.chart },
-    { id: 'notifications', label: 'Notifications', icon: icons.bell, badge: unread },
+    { id: 'notifications', label: 'Alerts', icon: icons.bell, badge: unread },
     { id: 'faculty-profile', label: 'Profile', icon: icons.user }
   ];
   const adminNav = [
-    { id: 'admin-dashboard', label: 'Dashboard', icon: icons.home },
+    { id: 'admin-dashboard', label: 'Overview', icon: icons.home },
     { id: 'admin-schemes', label: 'Schemes', icon: icons.doc },
     { id: 'admin-users', label: 'Users', icon: icons.user },
     { id: 'admin-reports', label: 'Reports', icon: icons.flag },
-    { id: 'admin-audit', label: 'Audit', icon: icons.shield },
+    { id: 'admin-audit', label: 'Audit Log', icon: icons.shield },
     { id: 'admin-profile', label: 'Profile', icon: icons.settings }
   ];
 
   const navItems = user.role === 'student' ? studentNav : user.role === 'faculty' ? facultyNav : adminNav;
-  const roleColor = user.role === 'student' ? 'indigo' : user.role === 'faculty' ? 'purple' : 'slate';
+  const roleBadgeClass = user.role === 'student'
+    ? 'bg-forest-50 text-forest-700 border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+    : user.role === 'faculty'
+    ? 'bg-saffron-50 text-saffron-700 border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+    : 'bg-navy-50 text-navy-800 border-navy-200 dark:bg-navy-800 dark:text-navy-100 dark:border-navy-600';
 
   let pageContent = '';
   if (user.role === 'student') {
@@ -44,32 +48,41 @@ function renderShell(user) {
   }
 
   return `
-  <div class="min-h-screen bg-gray-50 flex flex-col">
+  <div class="min-h-screen sp-body flex flex-col">
     <!-- DEMO BANNER -->
-    <div class="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-center text-xs text-amber-800 flex items-center justify-center gap-2">
-      <span>⚠️ <strong>DEMO PROTOTYPE</strong> — Sample data only. Not an official service.</span>
+    <div class="bg-saffron-50 dark:bg-amber-950/40 border-b border-saffron-200 dark:border-amber-800/60 px-3 py-1.5 text-center text-[11px] sm:text-xs text-saffron-700 dark:text-amber-300 flex items-center justify-center gap-2">
+      <span>⚠️ <strong>DEMO PROTOTYPE</strong> — Sample data only. Official eligibility & submission stay on government portals.</span>
     </div>
 
-    <!-- TOP NAV (mobile) / SIDE NAV (desktop) approach: TOP bar always -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
-      <div class="max-w-6xl mx-auto px-3 py-2.5 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
-            <span class="text-white font-bold text-xs">S²</span>
-          </div>
-          <span class="font-bold text-indigo-900 text-sm">ScholarPath</span>
-          <span class="hidden sm:inline text-xs text-gray-400 ml-1">— ${user.role.charAt(0).toUpperCase()+user.role.slice(1)}</span>
+    <!-- TOP BAR -->
+    <header class="sp-header sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button onclick="AppState.navigate('${navItems[0].id}')" class="flex items-center gap-2 text-left">
+            <div class="w-8 h-8 bg-navy-800 dark:bg-amber-500 rounded-xl flex items-center justify-center shadow-sm">
+              <span class="text-white dark:text-navy-950 font-extrabold text-xs">S²</span>
+            </div>
+            <div>
+              <span class="font-extrabold text-navy-900 dark:text-white text-sm tracking-tight">Scholar<span class="text-saffron-500 dark:text-amber-400">Path</span></span>
+            </div>
+          </button>
+          <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border capitalize ${roleBadgeClass}">${user.role}</span>
         </div>
+
         <div class="flex items-center gap-2">
-          <div class="hidden md:flex items-center gap-1.5 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+          <div class="hidden lg:flex items-center gap-1.5 text-[11px] bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 px-2.5 py-1 rounded-full font-semibold">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Supabase Live</span>
           </div>
-          <div class="hidden sm:flex items-center gap-1 text-sm text-gray-600">
-            <div class="w-7 h-7 bg-${roleColor}-100 rounded-full flex items-center justify-center text-${roleColor}-700 font-semibold text-xs">${user.avatar}</div>
-            <span class="font-medium">${user.name.split(' ')[0]}</span>
+
+          ${ThemeManager.renderToggleButton()}
+
+          <div class="hidden sm:flex items-center gap-1.5 text-sm sp-text-secondary px-1.5">
+            <div class="w-7 h-7 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-xs">${user.avatar}</div>
+            <span class="font-semibold text-xs sp-text-primary">${user.name.split(' ')[0]}</span>
           </div>
-          <button onclick="SupabaseService.signOut()" class="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors" title="Sign out">
+
+          <button onclick="SupabaseService.signOut()" class="flex items-center gap-1 text-xs font-semibold sp-text-secondary hover:text-red-600 dark:hover:text-red-400 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-red-200 dark:hover:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors" title="Sign out">
             ${icons.logout}
             <span class="hidden sm:inline">Sign out</span>
           </button>
@@ -79,57 +92,65 @@ function renderShell(user) {
 
     <div class="flex-1 flex">
       <!-- SIDEBAR NAV (desktop) -->
-      <aside class="hidden md:flex flex-col w-56 bg-white border-r border-gray-200 min-h-full sticky top-[72px]" style="height: calc(100vh - 72px); position: sticky; top: 72px;">
-        <div class="p-3 flex-1">
+      <aside class="hidden md:flex flex-col w-60 sp-sidebar sticky top-[56px]" style="height: calc(100vh - 90px);">
+        <div class="p-3.5 flex-1 overflow-y-auto">
           <!-- User card -->
-          <div class="bg-${roleColor}-50 rounded-xl p-3 mb-4 border border-${roleColor}-100">
-            <div class="flex items-center gap-2 mb-1">
-              <div class="w-9 h-9 bg-${roleColor}-200 rounded-full flex items-center justify-center text-${roleColor}-700 font-bold text-sm">${user.avatar}</div>
-              <div>
-                <div class="font-semibold text-gray-800 text-xs leading-tight">${user.name}</div>
-                <div class="text-xs text-${roleColor}-600 capitalize">${user.role}</div>
+          <div class="sp-card-muted p-3 mb-4">
+            <div class="flex items-center gap-2.5 mb-1.5">
+              <div class="w-9 h-9 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-sm flex-shrink-0">${user.avatar}</div>
+              <div class="min-w-0">
+                <div class="font-bold sp-text-primary text-xs leading-tight truncate">${user.name}</div>
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border capitalize mt-1 ${roleBadgeClass}">${user.role}</span>
               </div>
             </div>
-            ${user.role === 'student' ? `<div class="text-xs text-gray-500 mt-1">${user.course}, Year ${user.year}</div>` : ''}
-            ${user.role === 'faculty' ? `<div class="text-xs text-gray-500 mt-1">${user.designation}, ${user.college}</div>` : ''}
+            ${user.role === 'student' ? `<div class="text-[11px] sp-text-muted mt-1.5 truncate">${user.course} · Year ${user.year}</div>` : ''}
+            ${user.role === 'faculty' ? `<div class="text-[11px] sp-text-muted mt-1.5 truncate">${user.designation} · ${user.college}</div>` : ''}
           </div>
+
           <!-- Nav links -->
-          <nav class="space-y-0.5">
-            ${navItems.map(item => `
+          <nav class="space-y-1" aria-label="Main navigation">
+            ${navItems.map(item => {
+              const active = page === item.id;
+              return `
               <button onclick="AppState.navigate('${item.id}')"
-                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${page === item.id ? `bg-${roleColor}-50 text-${roleColor}-700` : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}">
-                <span class="${page === item.id ? `text-${roleColor}-600` : 'text-gray-400'}">${item.icon}</span>
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${active
+                  ? 'bg-navy-800 text-white dark:bg-amber-500 dark:text-navy-950 shadow-sm'
+                  : 'sp-text-secondary hover:bg-warm-100 dark:hover:bg-navy-800/70 sp-text-primary'}">
+                <span class="${active ? 'text-amber-300 dark:text-navy-950' : 'sp-text-muted'}">${item.icon}</span>
                 <span class="flex-1 text-left">${item.label}</span>
-                ${item.badge ? `<span class="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">${item.badge}</span>` : ''}
-              </button>
-            `).join('')}
+                ${item.badge ? `<span class="bg-saffron-500 text-white dark:bg-navy-950 dark:text-amber-400 text-[11px] rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center font-bold">${item.badge}</span>` : ''}
+              </button>`;
+            }).join('')}
           </nav>
         </div>
+
         <!-- Feedback link in sidebar -->
-        <div class="p-3 border-t border-gray-100">
-          <button onclick="AppState.navigate('feedback')" class="w-full flex items-center gap-2 text-xs text-gray-500 hover:text-indigo-600 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors">
+        <div class="p-3.5 border-t sp-divider">
+          <button onclick="AppState.navigate('feedback')" class="w-full flex items-center gap-2 text-xs font-semibold sp-text-secondary hover:text-saffron-600 dark:hover:text-amber-400 px-2.5 py-2 rounded-xl hover:bg-warm-100 dark:hover:bg-navy-800 transition-colors">
             ${icons.flag} <span>Testing Feedback Form</span>
           </button>
         </div>
       </aside>
 
       <!-- MAIN CONTENT -->
-      <main class="flex-1 min-w-0 pb-20 md:pb-6">
+      <main class="flex-1 min-w-0 pb-24 md:pb-8">
         ${pageContent}
       </main>
     </div>
 
     <!-- BOTTOM NAV (mobile) -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-30">
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 sp-bottom-nav z-30 pb-safe" aria-label="Mobile navigation">
       <div class="flex items-center justify-around px-1 py-2">
-        ${navItems.slice(0, 5).map(item => `
+        ${navItems.slice(0, 5).map(item => {
+          const active = page === item.id;
+          return `
           <button onclick="AppState.navigate('${item.id}')"
-            class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors relative ${page === item.id ? `text-${roleColor}-600` : 'text-gray-500'}">
+            class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition-colors relative ${active ? 'text-navy-900 dark:text-amber-400 font-bold' : 'sp-text-muted'}">
             ${item.icon}
-            <span class="text-xs leading-none">${item.label}</span>
-            ${item.badge ? `<span class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold leading-none">${item.badge}</span>` : ''}
-          </button>
-        `).join('')}
+            <span class="text-[11px] leading-none">${item.label}</span>
+            ${item.badge ? `<span class="absolute top-0 right-1 bg-saffron-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold leading-none">${item.badge}</span>` : ''}
+          </button>`;
+        }).join('')}
       </div>
     </nav>
   </div>`;

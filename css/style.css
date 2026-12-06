@@ -1,92 +1,310 @@
-/* ScholarPath — Custom styles layered on top of Tailwind CDN */
+/* ScholarPath — Warm Light & Dark Mode Design System (shadcn-inspired patterns) */
 
 /* ============================================================
-   BUTTONS
+   CSS VARIABLES — WARM LIGHT (default) & DEEP NAVY DARK
+   ============================================================ */
+:root {
+  --bg-page: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-muted: #F4EFE6;
+  --bg-header: rgba(255, 253, 249, 0.92);
+  --border-card: #E6DFD3;
+  --border-subtle: #EDE7DC;
+  --border-input: #D5CCC0;
+
+  --text-primary: #0F1E36;
+  --text-secondary: #334E68;
+  --text-muted: #627D98;
+
+  --accent-navy: #13294B;
+  --accent-navy-hover: #1E3A66;
+  --accent-saffron: #D97706;
+  --accent-saffron-bg: #FFF8EB;
+  --accent-saffron-border: #FDE68A;
+  --accent-green: #15803D;
+  --accent-green-bg: #ECFDF5;
+  --accent-green-border: #A7F3D0;
+
+  --shadow-card: 0 1px 2px rgba(15, 30, 54, 0.04), 0 4px 12px rgba(15, 30, 54, 0.03);
+  --shadow-card-hover: 0 4px 16px rgba(15, 30, 54, 0.08);
+}
+
+html.dark {
+  --bg-page: #0B1324;
+  --bg-card: #111C33;
+  --bg-muted: #162440;
+  --bg-header: rgba(11, 19, 36, 0.92);
+  --border-card: #223254;
+  --border-subtle: #1A2742;
+  --border-input: #2C4068;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  --accent-navy: #F59E0B;
+  --accent-navy-hover: #D97706;
+  --accent-saffron: #FBBF24;
+  --accent-saffron-bg: rgba(245, 158, 11, 0.12);
+  --accent-saffron-border: rgba(245, 158, 11, 0.3);
+  --accent-green: #34D399;
+  --accent-green-bg: rgba(16, 185, 129, 0.12);
+  --accent-green-border: rgba(16, 185, 129, 0.3);
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-card-hover: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* ============================================================
+   BASE SURFACES & TEXT
+   ============================================================ */
+.sp-body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sp-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 0.875rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+}
+
+.sp-card-hover:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-input);
+}
+
+.sp-card-muted {
+  background-color: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+.sp-header {
+  background-color: var(--bg-header);
+  border-bottom: 1px solid var(--border-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.sp-sidebar {
+  background-color: var(--bg-card);
+  border-right: 1px solid var(--border-card);
+}
+
+.sp-bottom-nav {
+  background-color: var(--bg-header);
+  border-top: 1px solid var(--border-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.sp-text-primary { color: var(--text-primary); }
+.sp-text-secondary { color: var(--text-secondary); }
+.sp-text-muted { color: var(--text-muted); }
+.sp-border { border-color: var(--border-card); }
+.sp-divider { border-color: var(--border-subtle); }
+
+/* ============================================================
+   BUTTONS (Accessible & Consistent in Light + Dark)
    ============================================================ */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #4f46e5;
-  color: white;
+  gap: 0.375rem;
+  background-color: #13294B;
+  color: #FFFFFF;
   font-weight: 600;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s, box-shadow 0.15s, transform 0.1s;
   text-decoration: none;
 }
 .btn-primary:hover {
-  background-color: #4338ca;
-  box-shadow: 0 1px 3px rgba(79,70,229,0.4);
+  background-color: #1E3A66;
+  box-shadow: 0 2px 6px rgba(19, 41, 75, 0.25);
 }
-.btn-primary:focus-visible {
-  outline: 2px solid #6366f1;
-  outline-offset: 2px;
+.btn-primary:active { transform: translateY(0.5px); }
+.btn-primary:focus-visible { outline: 2px solid #D97706; outline-offset: 2px; }
+
+html.dark .btn-primary {
+  background-color: #F59E0B;
+  color: #091324;
+}
+html.dark .btn-primary:hover {
+  background-color: #FBBF24;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
 }
 
 .btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #ede9fe;
-  color: #4f46e5;
+  gap: 0.375rem;
+  background-color: #FFF8EB;
+  color: #92400E;
   font-weight: 600;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  border: none;
+  border: 1px solid #FDE68A;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+  text-decoration: none;
+}
+.btn-secondary:hover { background-color: #FDECC8; border-color: #F59E0B; }
+.btn-secondary:focus-visible { outline: 2px solid #D97706; outline-offset: 2px; }
+
+html.dark .btn-secondary {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #FCD34D;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+html.dark .btn-secondary:hover {
+  background-color: rgba(245, 158, 11, 0.22);
+}
+
+.btn-forest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  background-color: #15803D;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 0.625rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  border: 1px solid transparent;
   cursor: pointer;
   transition: background-color 0.15s;
   text-decoration: none;
 }
-.btn-secondary:hover { background-color: #ddd6fe; }
-.btn-secondary:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+.btn-forest:hover { background-color: #166534; }
 
 .btn-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: white;
-  color: #374151;
+  gap: 0.375rem;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
   font-weight: 600;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  border: 1.5px solid #d1d5db;
+  border: 1px solid var(--border-input);
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   text-decoration: none;
 }
 .btn-outline:hover {
-  border-color: #4f46e5;
-  color: #4f46e5;
+  border-color: #D97706;
+  background-color: var(--bg-muted);
 }
-.btn-outline:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+.btn-outline:focus-visible { outline: 2px solid #D97706; outline-offset: 2px; }
+
+/* ============================================================
+   FILTER CHIPS (shadcn pill pattern)
+   ============================================================ */
+.sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-card);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.sp-chip:hover {
+  border-color: #D97706;
+  color: var(--text-primary);
+  background-color: var(--bg-muted);
+}
+.sp-chip-active {
+  background-color: #13294B;
+  color: #FFFFFF;
+  border-color: #13294B;
+}
+.sp-chip-active:hover {
+  background-color: #1E3A66;
+  color: #FFFFFF;
+}
+html.dark .sp-chip-active {
+  background-color: #F59E0B;
+  color: #091324;
+  border-color: #F59E0B;
+}
+html.dark .sp-chip-active:hover {
+  background-color: #FBBF24;
+  color: #091324;
+}
 
 /* ============================================================
    FORM INPUTS
    ============================================================ */
 .form-input {
   width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1.5px solid #d1d5db;
-  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-input);
+  border-radius: 0.625rem;
   font-size: 0.875rem;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  background-color: white;
-  color: #111827;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.2s;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
   font-family: inherit;
 }
 .form-input:focus {
   outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+  border-color: #D97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
 }
-.form-input::placeholder { color: #9ca3af; }
+.form-input::placeholder { color: var(--text-muted); }
 textarea.form-input { resize: vertical; min-height: 80px; }
+
+/* ============================================================
+   STEPPER / PROGRESS PATH
+   ============================================================ */
+.sp-step-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 0.75rem;
+  transition: all 0.15s ease;
+}
+.sp-step-card:hover {
+  border-color: #D97706;
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   DARK MODE SAFETY OVERRIDES FOR UTILITY CLASSES
+   ============================================================ */
+html.dark .bg-white { background-color: #111C33 !important; }
+html.dark .bg-gray-50 { background-color: #0F172A !important; }
+html.dark .bg-gray-100 { background-color: #1E293B !important; }
+html.dark .bg-gray-200 { background-color: #334155 !important; }
+html.dark .border-gray-100 { border-color: #1E2D4A !important; }
+html.dark .border-gray-200 { border-color: #273A5E !important; }
+html.dark .border-gray-300 { border-color: #334A73 !important; }
+html.dark .text-gray-900 { color: #F8FAFC !important; }
+html.dark .text-gray-800 { color: #E2E8F0 !important; }
+html.dark .text-gray-700 { color: #CBD5E1 !important; }
+html.dark .text-gray-600 { color: #94A3B8 !important; }
+html.dark .text-gray-500 { color: #94A3B8 !important; }
+html.dark .text-gray-400 { color: #64748B !important; }
 
 /* ============================================================
    LINE CLAMP
@@ -102,7 +320,7 @@ textarea.form-input { resize: vertical; min-height: 80px; }
    ACCESSIBLE FOCUS RING
    ============================================================ */
 :focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid #D97706;
   outline-offset: 2px;
 }
 
@@ -110,35 +328,26 @@ textarea.form-input { resize: vertical; min-height: 80px; }
    SCROLLBAR (subtle)
    ============================================================ */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f3f4f6; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+::-webkit-scrollbar-track { background: var(--bg-page); }
+::-webkit-scrollbar-thumb { background: var(--border-input); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
 /* ============================================================
-   TRANSITIONS
+   TRANSITIONS & BASE
    ============================================================ */
 * { box-sizing: border-box; }
 
-/* ============================================================
-   PRINT — hide nav for print
-   ============================================================ */
 @media print {
   header, aside, nav.fixed { display: none !important; }
   main { width: 100% !important; }
 }
 
-/* ============================================================
-   MOBILE SAFE AREA
-   ============================================================ */
 @supports (padding: max(0px)) {
   .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 }
 
-/* ============================================================
-   ANIMATIONS
-   ============================================================ */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 main > div { animation: fadeIn 0.2s ease-out; }

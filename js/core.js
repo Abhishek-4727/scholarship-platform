@@ -1,11 +1,76 @@
 // ============================================================
-// App State & Router — Lightweight SPA framework
+// App State, Theme Manager & Router — Lightweight SPA framework
 // ============================================================
+
+window.ThemeManager = {
+  STORAGE_KEY: 'scholarpath_theme',
+
+  init() {
+    const saved = this.get();
+    this.apply(saved);
+  },
+
+  get() {
+    try {
+      return localStorage.getItem(this.STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  },
+
+  apply(mode) {
+    const isDark = mode === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#0B1324' : '#13294B');
+    this.syncButtons(mode);
+  },
+
+  set(mode) {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, mode);
+    } catch (e) {}
+    this.apply(mode);
+  },
+
+  toggle() {
+    const next = this.get() === 'dark' ? 'light' : 'dark';
+    this.set(next);
+  },
+
+  syncButtons(mode) {
+    const isDark = mode === 'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(isDark));
+      btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      btn.setAttribute('title', isDark ? 'Switch to warm light mode' : 'Switch to dark mode');
+      const iconSpan = btn.querySelector('[data-theme-icon]');
+      const labelSpan = btn.querySelector('[data-theme-label]');
+      if (iconSpan) iconSpan.innerHTML = isDark ? icons.sun : icons.moon;
+      if (labelSpan) labelSpan.textContent = isDark ? 'Light' : 'Dark';
+    });
+  },
+
+  renderToggleButton(compact = false) {
+    const isDark = this.get() === 'dark';
+    return `
+      <button type="button" data-theme-toggle onclick="ThemeManager.toggle()"
+        aria-pressed="${isDark}"
+        aria-label="${isDark ? 'Switch to light mode' : 'Switch to dark mode'}"
+        title="${isDark ? 'Switch to warm light mode' : 'Switch to dark mode'}"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border sp-border bg-white dark:bg-navy-900 sp-text-secondary hover:border-saffron-500 text-xs font-semibold transition-colors cursor-pointer">
+        <span data-theme-icon class="flex items-center">${isDark ? icons.sun : icons.moon}</span>
+        ${compact ? '' : `<span data-theme-label class="hidden sm:inline">${isDark ? 'Light' : 'Dark'}</span>`}
+      </button>`;
+  }
+};
 
 window.AppState = {
   currentUser: null,
   currentPage: 'landing',
   pageParams: {},
+  dashboardQuery: '',
+  dashboardChip: 'all',
   listeners: [],
 
   init() {
@@ -23,6 +88,8 @@ window.AppState = {
 
   logout() {
     this.currentUser = null;
+    this.dashboardQuery = '';
+    this.dashboardChip = 'all';
     sessionStorage.removeItem('currentUser');
     sessionStorage.removeItem('oauth_desired_role');
     if (window.SupabaseService && typeof window.SupabaseService.clearStoredAuthTokens === 'function') {
@@ -46,6 +113,7 @@ window.AppState = {
     } else {
       app.innerHTML = renderPublicPage(this.currentPage, this.pageParams);
     }
+    ThemeManager.syncButtons(ThemeManager.get());
     attachHandlers();
   },
 
@@ -79,7 +147,7 @@ window.icons = {
   doc: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`,
   chart: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>`,
   settings: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`,
-  external: `<svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>`,
+  external: `<svg class="w-4 h-4 inline ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>`,
   calendar: `<svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`,
   shield: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
   flag: `<svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>`,
@@ -90,6 +158,9 @@ window.icons = {
   x: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>`,
   chevronRight: `<svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>`,
   award: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+  sun: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`,
+  moon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`,
+  arrowRight: `<svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>`
 };
 
 // ============================================================
@@ -103,43 +174,64 @@ window.utils = {
   },
   daysLabel(dateStr) {
     const days = APP_DATA.daysUntil(dateStr);
-    if (days < 0) return `<span class="text-red-600 font-semibold">Deadline passed</span>`;
-    if (days === 0) return `<span class="text-red-600 font-semibold">Today!</span>`;
-    if (days <= 7) return `<span class="text-orange-600 font-semibold">${days} day${days===1?'':'s'} left</span>`;
-    if (days <= 30) return `<span class="text-yellow-700 font-semibold">${days} days left</span>`;
-    return `<span class="text-green-700">${days} days left</span>`;
+    if (days < 0) return `<span class="text-red-700 dark:text-red-400 font-semibold">Deadline passed</span>`;
+    if (days === 0) return `<span class="text-red-700 dark:text-red-400 font-semibold">Closes today</span>`;
+    if (days <= 14) return `<span class="text-saffron-700 dark:text-amber-300 font-semibold">${days} day${days===1?'':'s'} left</span>`;
+    if (days <= 30) return `<span class="text-saffron-600 dark:text-amber-400 font-semibold">${days} days left</span>`;
+    return `<span class="text-forest-600 dark:text-emerald-400 font-medium">${days} days left</span>`;
+  },
+  deadlineBadge(dateStr) {
+    const days = APP_DATA.daysUntil(dateStr);
+    if (days < 0) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/60">Closed</span>`;
+    if (days <= 14) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/60">Closing in ${days}d</span>`;
+    if (days <= 35) return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700/50">${days}d left</span>`;
+    return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60">Open · ${days}d</span>`;
   },
   categoryBadge(cat) {
-    const colors = { SC: 'bg-blue-100 text-blue-800', OBC: 'bg-purple-100 text-purple-800', 'ST': 'bg-orange-100 text-orange-800', All: 'bg-green-100 text-green-800', General: 'bg-gray-100 text-gray-700' };
-    if (Array.isArray(cat)) return cat.map(c => `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium mr-1 ${colors[c] || 'bg-gray-100 text-gray-700'}">${c}</span>`).join('');
-    return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors[cat] || 'bg-gray-100 text-gray-700'}">${cat}</span>`;
+    const colors = {
+      SC: 'bg-navy-50 text-navy-800 border border-navy-200 dark:bg-navy-800/60 dark:text-navy-100 dark:border-navy-600',
+      OBC: 'bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      ST: 'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
+      BC: 'bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      EBC: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      EWS: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      All: 'bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+      General: 'bg-warm-100 text-navy-800 border border-warm-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+    };
+    const fallback = 'bg-warm-100 text-navy-800 border border-warm-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+    if (Array.isArray(cat)) return cat.map(c => `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold mr-1 ${colors[c] || fallback}">${c}</span>`).join('');
+    return `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${colors[cat] || fallback}">${cat}</span>`;
   },
   statusBadge(status) {
     const map = {
-      preparing: 'bg-blue-100 text-blue-800',
-      shortlisted: 'bg-yellow-100 text-yellow-800',
-      selected: 'bg-green-100 text-green-800',
-      declined: 'bg-red-100 text-red-800',
-      pending: 'bg-gray-100 text-gray-700',
-      published: 'bg-green-100 text-green-800',
-      draft: 'bg-yellow-100 text-yellow-800'
+      preparing: 'bg-navy-50 text-navy-800 border border-navy-200 dark:bg-navy-800 dark:text-navy-100 dark:border-navy-600',
+      shortlisted: 'bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700',
+      selected: 'bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700',
+      declined: 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800',
+      pending: 'bg-warm-100 text-navy-700 border border-warm-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      published: 'bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700',
+      draft: 'bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700'
     };
-    return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${map[status] || 'bg-gray-100 text-gray-700'}">${status}</span>`;
+    return `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${map[status] || map.pending}">${status}</span>`;
   },
   eligibilityBadge(state) {
-    if (state === 'match') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">${icons.checkCircle} Likely match</span>`;
-    if (state === 'check') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">${icons.info} Check these criteria</span>`;
-    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">${icons.xCircle} May not match</span>`;
+    if (state === 'match') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">${icons.checkCircle} Likely match</span>`;
+    if (state === 'check') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700">${icons.info} Check criteria</span>`;
+    return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800">${icons.xCircle} May not match</span>`;
   },
   unreadCount(user) {
     return (user.notifications || []).filter(n => !n.read).length;
   },
   toast(msg, type='success') {
     const t = document.createElement('div');
-    const bg = type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
-    t.className = `fixed bottom-4 left-1/2 -translate-x-1/2 ${bg} text-white px-4 py-2 rounded-lg shadow-lg z-50 text-sm font-medium transition-all`;
+    const bg = type === 'success'
+      ? 'bg-forest-600 text-white border border-forest-700'
+      : type === 'error'
+      ? 'bg-red-700 text-white border border-red-800'
+      : 'bg-navy-800 text-white border border-navy-700 dark:bg-amber-500 dark:text-navy-950 dark:border-amber-600';
+    t.className = `fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 ${bg} px-4 py-2.5 rounded-xl shadow-xl z-50 text-xs sm:text-sm font-semibold transition-all`;
     t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3000);
+    setTimeout(() => t.remove(), 3200);
   }
 };

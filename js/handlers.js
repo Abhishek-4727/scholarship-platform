@@ -13,6 +13,52 @@ function attachHandlers() {
 }
 
 // ============================================================
+// MUTABLE USER HELPER (works for demo & Google-authenticated users)
+// ============================================================
+function getMutableCurrentUser() {
+  const user = AppState.currentUser;
+  if (!user) return null;
+  let dataUser = APP_DATA.getUserById(user.id);
+  if (!dataUser) {
+    APP_DATA.users.push(user);
+    dataUser = user;
+  }
+  return dataUser;
+}
+
+// ============================================================
+// STUDENT DASHBOARD DISCOVERY SEARCH & FILTER CHIPS
+// ============================================================
+function handleDashboardSearch(e) {
+  e.preventDefault();
+  const val = document.getElementById('dashSearch')?.value?.trim() || '';
+  AppState.dashboardQuery = val;
+  AppState.render();
+}
+
+function updateDashboardQuery(val) {
+  AppState.dashboardQuery = val;
+  AppState.render();
+  const input = document.getElementById('dashSearch');
+  if (input) {
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  }
+}
+
+function setDashboardChip(chipId) {
+  AppState.dashboardChip = chipId;
+  AppState.render();
+}
+
+function resetDashboardDiscovery() {
+  AppState.dashboardQuery = '';
+  AppState.dashboardChip = 'all';
+  AppState.render();
+}
+
+// ============================================================
 // SCHEME ACTIONS
 // ============================================================
 function searchSchemes(e) {
@@ -21,7 +67,8 @@ function searchSchemes(e) {
   const cat = document.getElementById('filterCat')?.value || '';
   const edu = document.getElementById('filterEdu')?.value || '';
   const state = document.getElementById('filterState')?.value || '';
-  AppState.navigate('schemes', { q, cat, edu, state });
+  const chip = AppState.pageParams?.chip || 'all';
+  AppState.navigate('schemes', { q, cat, edu, state, chip });
 }
 
 function applyFilters() {
@@ -29,17 +76,22 @@ function applyFilters() {
   const cat = document.getElementById('filterCat')?.value || '';
   const edu = document.getElementById('filterEdu')?.value || '';
   const state = document.getElementById('filterState')?.value || '';
-  AppState.navigate('schemes', { q, cat, edu, state });
+  const chip = AppState.pageParams?.chip || 'all';
+  AppState.navigate('schemes', { q, cat, edu, state, chip });
+}
+
+function applyDirectoryChip(chipId) {
+  const q = document.getElementById('schemeSearch')?.value?.trim() || AppState.pageParams?.q || '';
+  const cat = document.getElementById('filterCat')?.value || AppState.pageParams?.cat || '';
+  const edu = document.getElementById('filterEdu')?.value || AppState.pageParams?.edu || '';
+  const state = document.getElementById('filterState')?.value || AppState.pageParams?.state || '';
+  AppState.navigate('schemes', { q, cat, edu, state, chip: chipId });
 }
 
 function toggleSave(schemeId, e) {
   if (e) e.stopPropagation();
-  const user = AppState.currentUser;
-  if (!user || user.role !== 'student') return;
-
-  // Find the actual user object in data and mutate
-  const dataUser = APP_DATA.getUserById(user.id);
-  if (!dataUser) return;
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser || dataUser.role !== 'student') return;
 
   if (!dataUser.savedSchemes) dataUser.savedSchemes = [];
   const idx = dataUser.savedSchemes.indexOf(schemeId);
@@ -54,10 +106,9 @@ function toggleSave(schemeId, e) {
   AppState.render();
 }
 
-function toggleReminder(schemeId) {
-  const user = AppState.currentUser;
-  if (!user) return;
-  const dataUser = APP_DATA.getUserById(user.id);
+function toggleReminder(schemeId, e) {
+  if (e) e.stopPropagation();
+  const dataUser = getMutableCurrentUser();
   if (!dataUser) return;
 
   if (!dataUser.reminderSchemes) dataUser.reminderSchemes = [];
@@ -67,7 +118,24 @@ function toggleReminder(schemeId) {
     utils.toast('Deadline reminder turned off (demo)');
   } else {
     dataUser.reminderSchemes.push(schemeId);
-    utils.toast('Deadline reminder set! 🔔 (demo — opt-in feature)');
+    utils.toast('Deadline reminder set! 🔔 (demo — opt-in)');
+  }
+  AppState.refreshUser();
+  AppState.render();
+}
+
+function trackSchemeApplication(schemeId) {
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser || dataUser.role !== 'student') return;
+  if (!dataUser.applications) dataUser.applications = [];
+  if (!dataUser.applications.some(a => a.schemeId === schemeId)) {
+    dataUser.applications.push({
+      schemeId,
+      status: 'preparing',
+      college: dataUser.college || 'Demo College',
+      applied: new Date().toISOString().split('T')[0]
+    });
+    utils.toast('Added to My Applications (Preparing)', 'success');
   }
   AppState.refreshUser();
   AppState.render();
@@ -124,9 +192,7 @@ function checkEligibility(e, schemeId) {
 // DOCUMENT CHECKLIST
 // ============================================================
 function toggleDocReady(key) {
-  const user = AppState.currentUser;
-  if (!user) return;
-  const dataUser = APP_DATA.getUserById(user.id);
+  const dataUser = getMutableCurrentUser();
   if (!dataUser) return;
   if (!dataUser.documents) dataUser.documents = {};
   dataUser.documents[key] = !dataUser.documents[key];
@@ -141,13 +207,12 @@ function simulateUpload(key, input) {
   utils.toast(`Demo upload: "${file.name}" — simulated, no real upload`, 'info');
   
   // Mark as ready
-  const user = AppState.currentUser;
-  const dataUser = APP_DATA.getUserById(user.id);
+  const dataUser = getMutableCurrentUser();
   if (dataUser) {
     if (!dataUser.documents) dataUser.documents = {};
     dataUser.documents[key] = true;
     AppState.refreshUser();
-    setTimeout(() => AppState.render(), 500);
+    setTimeout(() => AppState.render(), 400);
   }
 }
 
@@ -155,8 +220,7 @@ function simulateUpload(key, input) {
 // NOTIFICATIONS
 // ============================================================
 function markAllRead() {
-  const user = AppState.currentUser;
-  const dataUser = APP_DATA.getUserById(user.id);
+  const dataUser = getMutableCurrentUser();
   if (dataUser && dataUser.notifications) {
     dataUser.notifications.forEach(n => n.read = true);
     AppState.refreshUser();
