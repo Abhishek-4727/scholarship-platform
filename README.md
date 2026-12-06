@@ -2,92 +2,84 @@
 
 > **⚠️ PROTOTYPE / DEMO** — This is a Design Thinking Lab (DTL) project prototype built for user testing and demonstration. All scheme data, student profiles, and eligibility results are **sample demo content only**. This is not an official government service and does not submit real applications.
 
+**Live Deployment (Vercel):** [https://scholarship-platform-bice.vercel.app](https://scholarship-platform-bice.vercel.app)  
+**GitHub Repository:** [https://github.com/Abhishek-4727/scholarship-platform](https://github.com/Abhishek-4727/scholarship-platform)
+
 ---
 
 ## Overview
 
-ScholarPath is a mobile-first web prototype that helps:
+ScholarPath is a mobile-first web prototype with a warm light / deep navy dark mode UI that helps:
 
-- **Students** discover government scholarships, check likely eligibility (guidance only), prepare documents, and reach official application portals
-- **Faculty / Scholarship Coordinators** manage college scholarship selection fairly and transparently with published criteria, weighted scoring, and an audit trail
-- **Admins** manage demo scheme listings, users, college notices, and platform settings
+- **Students** follow a clear **Discover → Check eligibility → Prepare documents → Apply** journey across **38 government schemes** covering **all 28 Indian States & 8 Union Territories**, check non-official likely eligibility, track document readiness, and reach official application portals.
+- **Faculty / Scholarship Coordinators** manage college scholarship selection fairly and transparently with published criteria, weighted score breakdowns, written selection reasons, and an audit trail.
+- **Admins** manage scheme listings, official links, last-checked dates, outdated-information reports, college notices, and platform audit logs.
 
-Built for the **Design Thinking Lab** project using plain HTML, CSS, and vanilla JavaScript — no build step required. Open `index.html` in any modern browser.
+Built for the **Design Thinking Lab** project using HTML5, Tailwind CSS (CDN), custom CSS design tokens, Vanilla ES6+ JavaScript, and **Supabase Auth & Database** — no build step required.
 
 ---
 
 ## Quick Start
 
-### Option 1 — Open directly (simplest)
+### Option 1 — Live Web App
+Open the deployed site directly: [https://scholarship-platform-bice.vercel.app](https://scholarship-platform-bice.vercel.app)
+
+### Option 2 — Local HTTP Server (Recommended for Local OAuth Testing)
 
 ```bash
-# Clone or download the repository
-git clone https://github.com/YOUR_USERNAME/scholarship-platform.git
+# Clone the repository
+git clone https://github.com/Abhishek-4727/scholarship-platform.git
 cd scholarship-platform
 
-# Open in your browser
-start index.html        # Windows
-open index.html         # macOS
-xdg-open index.html    # Linux
-```
-
-No installation, no build step, no server required.
-
-### Option 2 — Local HTTP server (recommended for full feature parity)
-
-If you want to serve it properly (some browsers restrict local `file://` access):
-
-```bash
-# Python 3
+# Serve locally on port 8080 (Python 3)
 python -m http.server 8080
 
-# Node.js (if installed)
-npx serve .
-
-# Then open:
+# Open in browser:
 # http://localhost:8080
 ```
 
+> **Note:** Use `http://localhost:8080` rather than `file://` if testing Google Sign-In locally, as OAuth redirects require HTTP/HTTPS origins.
+
 ---
 
-## Demo Accounts
+## Sign-In Options & Demo Accounts
+
+- **Google Sign-In:** Live OAuth powered by Supabase Auth (`Continue with Google` on the landing and login pages).
+- **Demo Role Accounts (Sample Data Only):**
 
 | Role | Email | Password |
 |------|-------|----------|
-| Student (Priya Sharma) | priya@demo.test | demo123 |
-| Student (Arjun Mehta) | arjun@demo.test | demo123 |
-| Student (Fatima Khan) | fatima@demo.test | demo123 |
-| Faculty / Coordinator | faculty@demo.test | demo123 |
-| Admin | admin@demo.test | admin123 |
+| Student (Priya Sharma) | `priya@demo.test` | `demo123` |
+| Student (Arjun Mehta) | `arjun@demo.test` | `demo123` |
+| Student (Fatima Khan) | `fatima@demo.test` | `demo123` |
+| Faculty / Coordinator | `faculty@demo.test` | `demo123` |
+| Admin | `admin@demo.test` | `admin123` |
 
-All accounts use fictional names and test email addresses. No real data is processed.
+All demo accounts use fictional names and test email addresses.
 
 ---
 
 ## Project Structure
 
-```
+```text
 scholarship-platform/
-├── index.html              # Main entry point — open this in a browser
-├── supabase-schema.sql     # Supabase SQL schema for database tables & RLS
+├── index.html                  # App entry point, Tailwind theme config & script loader
+├── supabase-schema.sql         # Supabase SQL schema for tables & Row Level Security (RLS)
+├── .nojekyll                   # Static asset serving flag
+├── .github/workflows/deploy.yml# Optional GitHub Pages workflow
 ├── css/
-│   └── style.css           # Custom styles (layered on Tailwind CDN)
+│   └── style.css               # Warm light & dark mode CSS tokens, cards, chips, buttons
 ├── js/
-│   ├── data.js             # 35+ scholarships across all 36 Indian States & UTs
-│   ├── core.js             # App state, router, icons, utilities
-│   ├── supabase.js         # Supabase client, Google OAuth & database sync
-│   ├── shell.js            # Navigation shell with Supabase live status
-│   ├── pages-public.js     # Landing & login with Google Sign-In
-│   ├── pages-student.js    # All student-facing pages with all-states filters
-│   ├── pages-faculty.js    # All faculty-facing pages
-│   ├── pages-admin.js      # All admin pages + Supabase status
-│   └── handlers.js         # Event handlers, Supabase sync actions
-├── assets/                 # Images / icons (if any)
-├── README.md
-└── .gitignore
-│   ├── pages-admin.js      # All admin pages + feedback form
-│   └── handlers.js         # Event handlers, actions
-├── assets/                 # Images / icons (if any)
+│   ├── data.js                 # 38 schemes across Central Govt & all 36 Indian States/UTs
+│   ├── core.js                 # AppState router, ThemeManager (light/dark), icons, badges
+│   ├── supabase.js             # Supabase client, Google OAuth, callback & sign-out handling
+│   ├── shell.js                # Role-separated navigation shell (sidebar + mobile bottom bar)
+│   ├── pages-public.js         # Landing page, 4-step preview, Google & demo role sign-in
+│   ├── pages-student.js        # Discovery dashboard, chips, directory, eligibility, checklist
+│   ├── pages-faculty.js        # Criteria setup, ranked applicant review, written-reason modal
+│   ├── pages-admin.js          # Admin overview, schemes, users, reports, audit, feedback form
+│   └── handlers.js             # Search/chip filters, save/reminder toggles, faculty & feedback actions
+├── assets/                     # Static assets directory
 ├── README.md
 └── .gitignore
 ```
@@ -97,184 +89,96 @@ scholarship-platform/
 ## Features by Role
 
 ### Student
-- Dashboard with deadlines, application status, document readiness, and college notices
-- Searchable scheme directory with filters (category, education level, state, deadline)
-- Scheme detail page with eligibility criteria, document list, official link, and last-checked date
-- Guided eligibility questionnaire with explained results (Likely match / Check these / May not match)
-- Scheme-specific document checklist with readiness tracker and simulated upload
-- Saved schemes with opt-in deadline reminders
-- Application preparation tracker (steps: Preparing → Shortlisted → Selected)
-- Notifications (shortlisting, selection, deadline reminders)
-- Profile page with consent preferences
+- **Discovery Dashboard:** Visible **Discover → Check eligibility → Prepare documents → Apply** progress path, live scholarship search, quick filter chips (`All`, `My State`, `Closing Soon`, `Central Govt`, `State Govt`, `SC`, `OBC`, `ST`, `Saved`), KPI summary cards, and verified notices.
+- **Scholarship Directory & Cards:** Search and filter by category, education level, and all 36 States & UTs; cards include deadline status badges, save bookmark, opt-in reminder bell, key criteria, official source, and last-checked date.
+- **Guided Eligibility Check:** Short profile-based check returning **Likely match**, **Check these criteria**, or **May not match** with per-criterion explanations and a clear guidance-only disclaimer.
+- **Document Checklist & Apply Guide:** Scheme-specific required/optional document list, readiness progress bar, simulated upload demo, privacy/consent disclosure, and external handoff to official government portals.
+- **Saved Schemes, Reminders & Notifications:** Bookmark schemes, toggle opt-in deadline reminders, track preparation status, and view college selection updates.
+- **Profile & Consent:** View student details and sharing consent preferences.
 
-### Faculty
-- Dashboard with scholarship summary and recent audit activity
-- Scholarship setup: create scholarships, set and publish weighted criteria before reviewing applicants
-- Ranked applicant list with score breakdown (CGPA, financial need, attendance, achievements)
-- Individual applicant review with document status
-- Shortlist / Select / Decline actions — selection requires a written reason
-- In-app demo notifications sent to students on shortlisting and selection
-- Full audit trail of all significant actions
+### Faculty / Scholarship Coordinator
+- **Criteria & Weights Setup:** Create college scholarships and publish weighted criteria (CGPA, financial need, attendance, achievements) before reviewing applicants.
+- **Explainable Ranked Applicant Review:** View ranked applicants with per-criterion score bars, consent indicators, and submitted document status.
+- **Selection & Audit Trail:** Shortlist, decline, or select students with a **mandatory written reason** recorded in the audit log and sent as an in-app demo notification. Cannot edit student profiles.
 
 ### Admin
-- Dashboard overview with quick access to all management areas
-- Scheme management: view, edit, update last-checked dates, remove (demo actions)
-- User management: view demo accounts, role management
-- Outdated scheme reports: review and resolve student-submitted reports
-- Platform-wide audit trail
-- College notice management
+- **Platform Overview & Supabase Status:** Manage scheme listings, official links, source labels, last-checked dates, college notices, and demo user roles.
+- **Outdated Information Reports:** Review and triage student-submitted flags for outdated scheme info.
+- **Audit Trail:** View all recorded selection and criteria actions across scholarships.
 
 ---
 
-## User Testing Scenarios
+## UI & Accessibility Highlights
 
-### Student Tasks
-1. Find one relevant scholarship scheme (use the search and filters)
-2. Decide whether you likely meet its eligibility criteria (run the eligibility check)
-3. Identify the documents you need to prepare (visit the document checklist)
-4. Find the official application link (on the scheme detail page)
-5. Save the scheme or set a deadline reminder
-
-### Faculty Tasks
-1. Set scholarship criteria and scoring weights (Faculty → Scholarships)
-2. Review the ranked applicant list (Faculty → Applicants)
-3. Shortlist qualified applicants
-4. Select a student and record a written reason
-
-### Feedback
-Use the **Testing Feedback Form** in the sidebar after each task. Findings are prototype feedback, not validation of a live service.
+- **Warm Light & Dark Mode Toggle:** Accessible theme switch (`Light` / `Dark`) in the header persisted via `localStorage` (`scholarpath_theme`), pairing a warm alabaster background (`#FAF7F2`) and deep navy typography (`#0F1E36`) with saffron (`#D97706`) and forest green (`#15803D`) accents in light mode, and a high-contrast deep navy palette (`#0B1324`) in dark mode.
+- **Mobile-First Responsive Layout:** Desktop sidebar navigation + mobile bottom navigation bar with safe-area support.
+- **Accessibility:** Keyboard-friendly controls, visible focus rings, `aria-live` route announcements, and plain-language disclaimers.
 
 ---
 
-## Design Decisions
+## Supabase & Google OAuth Setup
 
-### No build step
-The prototype uses Tailwind CSS via CDN and vanilla JavaScript to maximise accessibility for testers and evaluators without requiring Node.js or npm.
-
-### Role-based access
-Each role sees only its own pages and actions. Routing is handled client-side with a lightweight hash-based approach.
-
-### Fairness by design (Faculty flow)
-- Criteria and weights are published **before** any applicants are reviewed
-- Rankings show how each score is calculated — the breakdown is always visible
-- Final selection requires a **written reason**, which is logged in the audit trail
-- Notifications are sent to students on shortlisting and selection
-
-### Privacy & consent
-- Document readiness and simulated uploads are session-only (no server, no real files)
-- Student details are only shown to faculty for scholarships they've applied to, with consent
-- Faculty cannot edit student profiles
-
-### Eligibility guidance, not determination
-All eligibility results include a clear disclaimer that the scholarship authority makes the final decision.
-
----
-
-## Deployment (GitHub Pages)
-
-> **Important:** Only deploy after reviewing the prototype locally and providing explicit approval.
-
-1. Push this repository to GitHub
-2. Go to **Settings → Pages**
-3. Set Source to **Deploy from a branch**, select `main`, folder `/` (root)
-4. GitHub Pages will serve `index.html` from the repository root
-
-No secrets, credentials, or environment variables are needed — this is a fully static prototype.
-
-**Live URL format:** `https://YOUR_USERNAME.github.io/scholarship-platform/`
-
----
-
-## What This Prototype Does NOT Do
-
-- ❌ Submit applications to any government portal
-- ❌ Store real student data or personal identifiers
-- ❌ Upload real documents to any server
-- ❌ Send real email or SMS reminders
-- ❌ Connect to live scholarship databases
-- ❌ Make official eligibility determinations
-
-All of the above are **demo simulations** clearly labelled as such throughout the UI.
-
----
-
-## Supabase Database & Google Sign-In Setup
-
-### 1. Database Connection
-The platform is connected to Supabase using:
+### 1. Client Configuration
+The frontend connects using the Supabase project URL and **publishable** key in `js/supabase.js` (no `service_role` or secret keys are ever stored in client code):
 - **Project URL:** `https://irsarlqrivvgjnyszuqw.supabase.co`
-- **Publishable Key:** `sb_publishable_yBH5GdD4kSQFmXOZeSEGUA_QLkvT1Pp`
-- Client SDK loaded via `@supabase/supabase-js@2` CDN.
+- **Key Type:** Publishable (`sb_publishable_...`)
 
-### 2. SQL Schema Setup (Optional for cloud table sync)
-A ready-to-run schema file is provided in `supabase-schema.sql`:
-1. Open your Supabase Dashboard: [https://supabase.com/dashboard/project/irsarlqrivvgjnyszuqw](https://supabase.com/dashboard/project/irsarlqrivvgjnyszuqw)
-2. Go to **SQL Editor** → **New Query**
-3. Paste the contents of `supabase-schema.sql` and click **Run**.
-4. This creates tables for `schemes`, `college_scholarships`, `student_applications`, `profiles`, `outdated_reports`, and `feedback` with Row Level Security (RLS) policies.
+### 2. SQL Schema (`supabase-schema.sql`)
+Run `supabase-schema.sql` in your Supabase **SQL Editor** to provision tables (`schemes`, `college_scholarships`, `student_applications`, `profiles`, `outdated_reports`, `feedback`) with Row Level Security (RLS) policies.
 
-### 3. Google Sign-In Configuration
-The prototype includes a **"Continue with Google"** button on the Landing and Login pages:
-- Direct OAuth flow via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
-- If Google OAuth is not yet enabled in the Supabase project dashboard, an intelligent fallback modal is presented explaining how to enable Google OAuth in the Supabase Dashboard, along with an instant one-click verified Google test login for students and faculty.
-- To enable live Google OAuth in Supabase:
-  1. Go to **Authentication** → **Providers** → **Google**
-  2. Toggle **Enable Google provider**
-  3. Enter your Google Cloud Client ID and Secret
-  4. Add the Supabase callback URL in your Google Cloud Console Authorized redirect URIs.
+### 3. Google OAuth & Redirect URLs
+In **Google Cloud Console** (Web OAuth 2.0 Client ID):
+- **Authorized JavaScript origins:**
+  - `https://scholarship-platform-bice.vercel.app`
+  - `http://localhost:8080`
+- **Authorized redirect URIs:**
+  - `https://irsarlqrivvgjnyszuqw.supabase.co/auth/v1/callback`
+
+In **Supabase Dashboard → Authentication → URL Configuration**:
+- **Site URL:** `https://scholarship-platform-bice.vercel.app`
+- **Redirect URLs:**
+  - `https://scholarship-platform-bice.vercel.app/`
+  - `https://scholarship-platform-bice.vercel.app/*`
+  - `http://localhost:8080/`
+  - `http://localhost:8080/*`
+
+---
+
+## Deployment (Vercel)
+
+1. Import `Abhishek-4727/scholarship-platform` in Vercel (**Framework Preset:** `Other`, Root `./`, no build command).
+2. Deployments update automatically on push to `main`.
+3. No Vercel environment secrets are required for this static prototype.
+
+**Live URL:** [https://scholarship-platform-bice.vercel.app](https://scholarship-platform-bice.vercel.app)
 
 ---
 
-## Pan-India State Scholarships Directory
+## User Testing Scenarios & Limitations
 
-The platform contains state government scholarship schemes for **all 28 States and 8 Union Territories**, including:
-- **Karnataka:** State Scholarship Portal (SSP) Post-Matric
-- **Maharashtra:** MahaDBT Dr. Ambedkar OBC & EBC Fee Reimbursement
-- **Tamil Nadu:** Pudhumai Penn Scheme & Post-Matric SC/ST
-- **Uttar Pradesh:** UP Scholarship Portal Post-Matric & Dashmottar
-- **West Bengal:** Swami Vivekananda Merit-cum-Means (SVMCM) & Medhashree (Oasis)
-- **Andhra Pradesh:** Jagananna Vidya Deevena (RTF)
-- **Telangana:** Telangana ePASS Post-Matric
-- **Gujarat:** Mukhyamantri Yuva Swavalamban Yojana (MYSY)
-- **Madhya Pradesh:** Mukhyamantri Medhavi Vidyarthi Yojana (MMVY)
-- **Bihar:** Bihar Post-Matric PMS Online
-- **Kerala:** e-Grantz 3.0 Post-Matric Educational Assistance
-- **Rajasthan:** Chief Minister Higher Education Scholarship
-- **Odisha:** State Scholarship Portal e-Medhabruti
-- **Punjab:** Dr. B.R. Ambedkar Post-Matric SC Scholarship
-- **Haryana:** Har-Chhatravratti PPP Post-Matric
-- **Assam:** Pragyan Bharati Scheme
-- **Delhi (NCT):** Jai Bhim Mukhyamantri Pratibha Vikas Yojana
-- **Jammu & Kashmir & Ladakh:** Prime Minister's Special Scholarship Scheme (PMSSS)
-- **And all remaining states:** Goa, Himachal Pradesh, Uttarakhand, Jharkhand, Chhattisgarh, Tripura, Meghalaya, Manipur, Nagaland, Mizoram, Arunachal Pradesh, Sikkim, Puducherry, Chandigarh, etc.
+### Suggested Test Tasks
+- **Students:** Find a relevant scheme, check likely eligibility, identify required documents, locate the official application link, and save or set a deadline reminder.
+- **Faculty:** Review published criteria weights, inspect ranked applicants, shortlist an applicant, and select a student with a written reason.
+- **Feedback:** Use the **Testing Feedback Form** in the sidebar. Findings are prototype feedback, not proof of live service validation.
+
+### What This Prototype Does NOT Do
+- ❌ Does **not** submit applications to government portals
+- ❌ Does **not** store real personal identifiers or uploaded documents
+- ❌ Does **not** send real email/SMS reminders
+- ❌ Does **not** make official eligibility determinations
 
 ---
+
+## Technology Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Markup | HTML5 |
-| Styling | Tailwind CSS (CDN) + custom CSS |
+| Styling | Tailwind CSS (CDN, `darkMode: 'class'`) + CSS variables (`css/style.css`) |
 | Logic | Vanilla JavaScript (ES6+) |
-| Fonts | Inter (Google Fonts CDN) |
-| State | In-memory + sessionStorage |
-| Routing | Client-side hash-free navigation |
-| Data | Static demo data in `js/data.js` |
-
----
-
-## Accessibility
-
-- Mobile-first responsive layout (works on phones, tablets, desktops)
-- Keyboard-navigable controls with visible focus rings
-- High-contrast text and status badges
-- `aria-live` region for screen reader page announcements
-- Plain language throughout — no jargon
-
----
-
-## Licence
-
-This prototype was created for the **Design Thinking Lab** project. It is for educational and research purposes only.
+| Auth & DB | Supabase (`@supabase/supabase-js@2` CDN) + Google OAuth |
+| Fonts | Plus Jakarta Sans & Inter (Google Fonts CDN) |
+| Hosting | Vercel (static root deployment) |
 
 ---
 
