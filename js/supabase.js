@@ -48,26 +48,49 @@ window.SupabaseService = {
   },
 
   mapSupabaseUser(supaUser) {
-    const desiredRole = sessionStorage.getItem('oauth_desired_role');
-    if (desiredRole) sessionStorage.removeItem('oauth_desired_role');
+    const emailLower = (supaUser.email || '').toLowerCase();
+    const pendingRole = localStorage.getItem('scholarpath_oauth_pending_role') || sessionStorage.getItem('oauth_desired_role');
+    if (pendingRole) {
+      localStorage.removeItem('scholarpath_oauth_pending_role');
+      sessionStorage.removeItem('oauth_desired_role');
+      if (emailLower) {
+        try { localStorage.setItem('scholarpath_google_role_' + emailLower, pendingRole); } catch (e) {}
+      }
+    }
 
-    const existing = APP_DATA.users.find(u => u.email.toLowerCase() === supaUser.email.toLowerCase());
-    if (existing) return existing;
+    const storedEmailRole = emailLower ? localStorage.getItem('scholarpath_google_role_' + emailLower) : null;
+    const validRoles = ['student', 'faculty', 'admin'];
+    const existing = APP_DATA.users.find(u => u.email.toLowerCase() === emailLower);
 
-    const role = supaUser.user_metadata?.role || (desiredRole === 'faculty' ? 'faculty' : 'student');
+    // Priority: explicit pending OAuth choice > Supabase user_metadata role > stored Google role for this email > existing demo user > 'student'
+    let role = 'student';
+    if (validRoles.includes(pendingRole)) {
+      role = pendingRole;
+    } else if (validRoles.includes(supaUser.user_metadata?.role)) {
+      role = supaUser.user_metadata.role;
+    } else if (validRoles.includes(storedEmailRole)) {
+      role = storedEmailRole;
+    } else if (existing && validRoles.includes(existing.role)) {
+      role = existing.role;
+    }
+
     const fullName = supaUser.user_metadata?.full_name || supaUser.user_metadata?.name || supaUser.email.split('@')[0];
 
+    if (existing && existing.role === role) {
+      return existing;
+    }
+
     return {
-      id: supaUser.id || "supa_" + Date.now(),
+      id: (supaUser.id || "supa_" + Date.now()) + "_" + role,
       role,
       name: fullName,
       email: supaUser.email,
-      avatar: fullName.substring(0, 2).toUpperCase(),
-      course: "Undergraduate Program",
-      year: 1,
+      avatar: fullName.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase() || fullName.substring(0, 2).toUpperCase(),
+      course: role === 'student' ? "Undergraduate Program" : undefined,
+      year: role === 'student' ? 1 : undefined,
       college: "Demo Engineering College",
-      department: role === 'faculty' ? "Student Welfare" : undefined,
-      designation: role === 'faculty' ? "Scholarship Coordinator" : undefined,
+      department: role === 'faculty' ? "Student Welfare" : role === 'admin' ? "Platform Administration" : undefined,
+      designation: role === 'faculty' ? "Scholarship Coordinator" : role === 'admin' ? "Platform Administrator" : undefined,
       annualIncome: 180000,
       category: "General",
       state: "Maharashtra",
@@ -80,7 +103,7 @@ window.SupabaseService = {
       savedSchemes: [],
       reminderSchemes: [],
       notifications: [
-        { id: "g1", type: "system", title: "Welcome to ScholarPath!", message: "You signed in via Google & Supabase.", date: new Date().toISOString().split('T')[0], read: false }
+        { id: "g1", type: "system", title: `Welcome (${role})!`, message: `You signed in via Google & Supabase as ${role}.`, date: new Date().toISOString().split('T')[0], read: false }
       ],
       applications: []
     };
@@ -156,19 +179,23 @@ window.SupabaseService = {
   // Google Sign-In with Supabase
   // ------------------------------------------------------------
   async signInWithGoogle(desiredRole = 'student') {
+    const validRoles = ['student', 'faculty', 'admin'];
+    const safeRole = validRoles.includes(desiredRole) ? desiredRole : 'student';
+
     if (window.location.protocol === 'file:') {
       utils.toast("Please open http://localhost:8080 (not file://) to use Google Sign-In.", "error");
       return;
     }
 
     if (!this.client) {
-      this.showGoogleFallbackModal(desiredRole, "Supabase client not initialized.");
+      this.showGoogleFallbackModal(safeRole, "Supabase client not initialized.");
       return;
     }
 
     try {
-      utils.toast("Connecting to Google via Supabase...", "info");
-      sessionStorage.setItem('oauth_desired_role', desiredRole);
+      utils.toast(`Connecting to Google as ${safeRole} via Supabase...`, "info");
+      sessionStorage.setItem('oauth_desired_role', safeRole);
+      try { localStorage.setItem('scholarpath_oauth_pending_role', safeRole); } catch (e) {}
 
       const redirectUrl = window.location.origin + window.location.pathname;
       const { data, error } = await this.client.auth.signInWithOAuth({
@@ -185,16 +212,14 @@ window.SupabaseService = {
       if (error) {
         console.warn("Supabase Google OAuth response:", error.message);
         utils.toast("Supabase OAuth error: " + error.message, "error");
-        // Common case: Google OAuth provider not yet enabled in Supabase dashboard
-        this.showGoogleFallbackModal(desiredRole, error.message);
+        this.showGoogleFallbackModal(safeRole, error.message);
       } else if (data?.url) {
-        // Redirecting to Google OAuth
         window.location.href = data.url;
       }
     } catch (err) {
       console.error("Google sign in exception:", err);
       utils.toast("Google sign-in failed: " + err.message, "error");
-      this.showGoogleFallbackModal(desiredRole, err.message);
+      this.showGoogleFallbackModal(safeRole, err.message);
     }
   },
 
@@ -209,9 +234,9 @@ window.SupabaseService = {
     modal.id = 'googleAuthModal';
     modal.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in';
     modal.innerHTML = `
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+      <div class="sp-card max-w-md w-full p-6 shadow-2xl">
         <div class="flex items-center gap-3 mb-4">
-          <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+          <div class="w-10 h-10 rounded-full sp-card-muted flex items-center justify-center flex-shrink-0">
             <svg class="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/>
               <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
@@ -220,66 +245,77 @@ window.SupabaseService = {
             </svg>
           </div>
           <div>
-            <h3 class="font-extrabold text-gray-900 text-lg">Google Sign-In</h3>
-            <p class="text-xs text-gray-500">Supabase Authentication Gateway</p>
+            <h3 class="font-extrabold sp-text-primary text-lg">Google Sign-In</h3>
+            <p class="text-xs sp-text-muted">Supabase Authentication Gateway</p>
           </div>
         </div>
 
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 text-xs text-blue-900 leading-relaxed">
-          <div class="font-semibold flex items-center gap-1 mb-1">
+        <div class="sp-card-muted p-3 mb-4 text-xs sp-text-secondary leading-relaxed">
+          <div class="font-semibold flex items-center gap-1 mb-1 sp-text-primary">
             <span>⚡ Connected to Supabase</span>
           </div>
-          <p class="text-[11px] text-blue-800">
-            Project: <code class="font-mono bg-blue-100 px-1 py-0.5 rounded text-blue-900">irsarlqrivvgjnyszuqw.supabase.co</code>
+          <p class="text-[11px] sp-text-muted">
+            Project: <code class="font-mono sp-text-primary">irsarlqrivvgjnyszuqw.supabase.co</code>
           </p>
           ${isProviderDisabled ? `
-            <div class="mt-2 pt-2 border-t border-blue-200 text-amber-800">
-              <strong>Notice:</strong> Google OAuth provider is not yet activated in your Supabase dashboard (Authentication → Providers → Google requires Google Cloud Client ID).
+            <div class="mt-2 pt-2 border-t sp-divider text-saffron-700 dark:text-amber-300">
+              <strong>Notice:</strong> Google OAuth provider is not yet activated in Supabase dashboard.
             </div>
           ` : `
-            <p class="mt-1">${reason || "Select how you'd like to sign in with your Google Account:"}</p>
+            <p class="mt-1">${reason || "Select a Google demo profile or enter your Google account:"}</p>
           `}
         </div>
 
         <div class="space-y-2 mb-4">
-          <div class="text-xs font-semibold text-gray-600 mb-1">Select Google Profile for Instant Sign-in:</div>
-          
-          <button onclick="SupabaseService.simulateGoogleLogin('student')" class="w-full flex items-center justify-between p-3 border border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 rounded-xl text-left transition-colors group">
+          <div class="text-xs font-semibold sp-text-secondary mb-1">Select Google Profile for Instant Sign-in:</div>
+
+          <button onclick="SupabaseService.simulateGoogleLogin('student')" class="w-full flex items-center justify-between p-3 border sp-border hover:border-saffron-500 rounded-xl text-left transition-colors">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs">PS</div>
+              <div class="w-8 h-8 rounded-full bg-forest-600 text-white font-bold flex items-center justify-center text-xs">PS</div>
               <div>
-                <div class="text-xs font-bold text-gray-800 group-hover:text-indigo-900">Priya Sharma (Student)</div>
-                <div class="text-[11px] text-gray-500">priya.sharma@gmail.com</div>
+                <div class="text-xs font-bold sp-text-primary">Priya Sharma (Student)</div>
+                <div class="text-[11px] sp-text-muted">priya.sharma@gmail.com</div>
               </div>
             </div>
-            <span class="text-xs font-medium text-indigo-600">Continue →</span>
+            <span class="text-xs font-semibold text-forest-600 dark:text-emerald-400">Continue →</span>
           </button>
 
-          <button onclick="SupabaseService.simulateGoogleLogin('faculty')" class="w-full flex items-center justify-between p-3 border border-gray-200 hover:border-purple-500 hover:bg-purple-50 rounded-xl text-left transition-colors group">
+          <button onclick="SupabaseService.simulateGoogleLogin('faculty')" class="w-full flex items-center justify-between p-3 border sp-border hover:border-saffron-500 rounded-xl text-left transition-colors">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-xs">RV</div>
+              <div class="w-8 h-8 rounded-full bg-saffron-500 text-white font-bold flex items-center justify-center text-xs">RV</div>
               <div>
-                <div class="text-xs font-bold text-gray-800 group-hover:text-purple-900">Dr. Rekha Verma (Faculty)</div>
-                <div class="text-[11px] text-gray-500">dr.rekha.verma@college.edu</div>
+                <div class="text-xs font-bold sp-text-primary">Dr. Rekha Verma (Faculty)</div>
+                <div class="text-[11px] sp-text-muted">dr.rekha.verma@college.edu</div>
               </div>
             </div>
-            <span class="text-xs font-medium text-purple-600">Continue →</span>
+            <span class="text-xs font-semibold text-saffron-600 dark:text-amber-400">Continue →</span>
           </button>
 
-          <button onclick="SupabaseService.promptCustomGoogleLogin()" class="w-full flex items-center justify-between p-3 border border-dashed border-gray-300 hover:border-gray-500 hover:bg-gray-50 rounded-xl text-left transition-colors">
+          <button onclick="SupabaseService.simulateGoogleLogin('admin')" class="w-full flex items-center justify-between p-3 border sp-border hover:border-saffron-500 rounded-xl text-left transition-colors">
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-700 font-bold flex items-center justify-center text-xs">+</div>
+              <div class="w-8 h-8 rounded-full bg-navy-800 dark:bg-amber-500 text-white dark:text-navy-950 font-bold flex items-center justify-center text-xs">AD</div>
               <div>
-                <div class="text-xs font-bold text-gray-800">Use Another Google Account</div>
-                <div class="text-[11px] text-gray-500">Enter your name and Google email</div>
+                <div class="text-xs font-bold sp-text-primary">Admin User (Admin)</div>
+                <div class="text-[11px] sp-text-muted">admin@scholarpath.edu</div>
               </div>
             </div>
-            <span class="text-xs font-medium text-gray-600">Custom →</span>
+            <span class="text-xs font-semibold text-navy-800 dark:text-amber-400">Continue →</span>
+          </button>
+
+          <button onclick="SupabaseService.promptCustomGoogleLogin('${role}')" class="w-full flex items-center justify-between p-3 border border-dashed sp-border hover:border-saffron-500 rounded-xl text-left transition-colors">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full sp-card-muted sp-text-primary font-bold flex items-center justify-center text-xs">+</div>
+              <div>
+                <div class="text-xs font-bold sp-text-primary">Use Another Google Account</div>
+                <div class="text-[11px] sp-text-muted">Enter your name, email & role (${role})</div>
+              </div>
+            </div>
+            <span class="text-xs font-semibold sp-text-secondary">Custom →</span>
           </button>
         </div>
 
         <div class="flex justify-end">
-          <button onclick="document.getElementById('googleAuthModal').remove()" class="text-xs text-gray-500 hover:text-gray-800 px-3 py-1.5">Close</button>
+          <button onclick="document.getElementById('googleAuthModal').remove()" class="text-xs sp-text-muted hover:sp-text-primary px-3 py-1.5">Close</button>
         </div>
       </div>
     `;
@@ -290,7 +326,16 @@ window.SupabaseService = {
     const modal = document.getElementById('googleAuthModal');
     if (modal) modal.remove();
 
-    if (role === 'faculty') {
+    if (role === 'admin') {
+      const user = APP_DATA.getUserByCredentials('admin@demo.test', 'admin123');
+      AppState.login({
+        ...user,
+        name: "Admin User (Google Verified)",
+        email: "admin@scholarpath.edu"
+      });
+      utils.toast("Signed in via Google account (Admin)", "success");
+      AppState.navigate('admin-dashboard');
+    } else if (role === 'faculty') {
       const user = APP_DATA.getUserByCredentials('faculty@demo.test', 'demo123');
       AppState.login({
         ...user,
@@ -311,7 +356,7 @@ window.SupabaseService = {
     }
   },
 
-  promptCustomGoogleLogin() {
+  promptCustomGoogleLogin(defaultRole = 'student') {
     const modal = document.getElementById('googleAuthModal');
     if (modal) modal.remove();
 
@@ -320,7 +365,9 @@ window.SupabaseService = {
     const email = prompt("Enter your Google email address:", (name.toLowerCase().replace(/\s+/g, '.') + "@gmail.com"));
     if (!email) return;
 
-    const role = confirm("Sign in as Faculty/Coordinator? (Click Cancel for Student)") ? "faculty" : "student";
+    const roleInput = prompt("Enter role to sign in as (student, faculty, or admin):", defaultRole);
+    const roleClean = (roleInput || defaultRole).trim().toLowerCase();
+    const role = ['student', 'faculty', 'admin'].includes(roleClean) ? roleClean : 'student';
 
     const customUser = {
       id: "google_" + Date.now(),
@@ -328,9 +375,11 @@ window.SupabaseService = {
       name: name + " (Google Verified)",
       email: email,
       avatar: name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase(),
-      course: "Undergraduate Program",
-      year: 2,
+      course: role === 'student' ? "Undergraduate Program" : undefined,
+      year: role === 'student' ? 2 : undefined,
       college: "Demo Engineering College",
+      department: role === 'faculty' ? "Student Welfare" : role === 'admin' ? "Platform Administration" : undefined,
+      designation: role === 'faculty' ? "Scholarship Coordinator" : role === 'admin' ? "Platform Administrator" : undefined,
       annualIncome: 150000,
       category: "OBC",
       state: "Maharashtra",
@@ -343,20 +392,20 @@ window.SupabaseService = {
       savedSchemes: ["s1", "s2"],
       reminderSchemes: ["s1"],
       notifications: [
-        { id: "gn" + Date.now(), type: "system", title: "Signed in with Google", message: `Welcome ${name}! Connected via Supabase auth.`, date: new Date().toISOString().split('T')[0], read: false }
+        { id: "gn" + Date.now(), type: "system", title: `Signed in with Google (${role})`, message: `Welcome ${name}! Connected via Supabase auth as ${role}.`, date: new Date().toISOString().split('T')[0], read: false }
       ],
       applications: []
     };
 
     AppState.login(customUser);
     utils.toast(`Signed in as ${name} (${role}) via Google!`, "success");
-    AppState.navigate(role === 'faculty' ? 'faculty-dashboard' : 'student-dashboard');
+    this.navigateByRole(role);
   },
 
   clearStoredAuthTokens() {
     try {
       Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('sb-') && k.includes('auth-token')) {
+        if ((k.startsWith('sb-') && k.includes('auth-token')) || k === 'scholarpath_oauth_pending_role' || k.startsWith('scholarpath_google_role_')) {
           localStorage.removeItem(k);
         }
       });

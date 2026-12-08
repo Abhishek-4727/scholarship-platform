@@ -50,7 +50,7 @@ function renderLanding() {
         </div>
         <div class="flex items-center gap-2">
           ${ThemeManager.renderToggleButton()}
-          <button onclick="SupabaseService.signInWithGoogle('student')"
+          <button onclick="SupabaseService.signInWithGoogle(window._landingGoogleRole || 'student')"
             class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 border sp-border bg-white dark:bg-navy-900 hover:border-saffron-500 rounded-lg text-xs font-semibold sp-text-primary transition-colors shadow-sm">
             ${getGoogleIconSvg()}
             <span>Google Sign In</span>
@@ -92,16 +92,28 @@ function renderLanding() {
         `).join('')}
       </div>
 
-      <!-- GOOGLE SIGN IN PROMINENT ACTION -->
+      <!-- GOOGLE SIGN IN PROMINENT ACTION (ALL ROLES) -->
       <div class="max-w-md mx-auto mb-6 sp-card p-4">
-        <div class="text-[11px] font-bold sp-text-muted uppercase tracking-wider mb-2.5">Quick Student Sign In</div>
-        <button onclick="SupabaseService.signInWithGoogle('student')"
+        <div class="text-[11px] font-bold sp-text-muted uppercase tracking-wider mb-2">Quick Google Sign In — Choose Role</div>
+        <div class="grid grid-cols-3 gap-1.5 mb-3 p-1 rounded-xl sp-card-muted" role="group" aria-label="Select role for Google Sign In">
+          ${[
+            { id: 'student', label: 'Student' },
+            { id: 'faculty', label: 'Faculty' },
+            { id: 'admin', label: 'Admin' }
+          ].map(r => `
+            <button type="button" data-landing-google-role="${r.id}" onclick="selectLandingGoogleRole('${r.id}')"
+              class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${r.id === 'student' ? 'bg-navy-800 text-white dark:bg-amber-500 dark:text-navy-950 shadow-sm' : 'sp-text-secondary hover:sp-text-primary'}">
+              ${r.label}
+            </button>
+          `).join('')}
+        </div>
+        <button id="landingGoogleBtn" onclick="SupabaseService.signInWithGoogle(window._landingGoogleRole || 'student')"
           class="w-full flex items-center justify-center gap-3 py-2.5 px-4 border sp-border bg-white dark:bg-navy-950 hover:border-saffron-500 rounded-xl font-semibold sp-text-primary text-sm transition-all shadow-sm">
           ${getGoogleIconSvg()}
-          <span>Continue with Google</span>
+          <span id="landingGoogleBtnText">Continue with Google as Student</span>
         </button>
         <div class="mt-2 text-[11px] sp-text-muted">
-          Authenticated via Supabase Auth · Official applications remain external
+          Supports Student, Faculty & Admin via Supabase Auth
         </div>
       </div>
 
@@ -177,10 +189,11 @@ function renderLanding() {
 function renderLogin(params = {}) {
   const roleHints = {
     student: { email: 'priya@demo.test', pass: 'demo123', label: 'Student' },
-    faculty: { email: 'faculty@demo.test', pass: 'demo123', label: 'Faculty / Coordinator' },
+    faculty: { email: 'faculty@demo.test', pass: 'demo123', label: 'Faculty' },
     admin: { email: 'admin@demo.test', pass: 'admin123', label: 'Admin' }
   };
-  const hint = params.role ? roleHints[params.role] : null;
+  const activeRole = ['student', 'faculty', 'admin'].includes(params.role) ? params.role : 'student';
+  const hint = params.role ? roleHints[activeRole] : null;
 
   return `
   <div class="min-h-screen sp-body flex flex-col">
@@ -197,15 +210,28 @@ function renderLogin(params = {}) {
             <span class="text-white dark:text-navy-950 font-black text-xl">S²</span>
           </div>
           <h1 class="text-2xl font-extrabold sp-text-primary tracking-tight">ScholarPath</h1>
-          <p class="text-xs sp-text-muted mt-1">${hint ? `Signing in as ${hint.label}` : 'Sign in with Google or your demo role credentials'}</p>
+          <p class="text-xs sp-text-muted mt-1">Signing in as <strong class="sp-text-primary capitalize">${roleHints[activeRole].label}</strong></p>
         </div>
 
         <div class="sp-card p-6">
+          <!-- ROLE SWITCHER FOR GOOGLE & DEMO SIGN IN -->
+          <div class="mb-4">
+            <div class="text-[11px] font-bold sp-text-muted uppercase tracking-wider mb-1.5">Select Role</div>
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl sp-card-muted" role="group" aria-label="Select sign-in role">
+              ${['student', 'faculty', 'admin'].map(r => `
+                <button type="button" onclick="AppState.navigate('login', {role:'${r}'})"
+                  class="py-1.5 px-2 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer ${activeRole === r ? 'bg-navy-800 text-white dark:bg-amber-500 dark:text-navy-950 shadow-sm' : 'sp-text-secondary hover:sp-text-primary'}">
+                  ${r}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
           <!-- GOOGLE SIGN IN BUTTON -->
-          <button onclick="SupabaseService.signInWithGoogle('${params.role || 'student'}')"
+          <button onclick="SupabaseService.signInWithGoogle('${activeRole}')"
             class="w-full flex items-center justify-center gap-3 py-2.5 px-4 border sp-border bg-white dark:bg-navy-950 hover:border-saffron-500 rounded-xl font-semibold sp-text-primary text-sm transition-all shadow-sm mb-4">
             ${getGoogleIconSvg()}
-            <span>Sign in with Google</span>
+            <span>Sign in with Google (${roleHints[activeRole].label})</span>
           </button>
 
           <!-- DIVIDER -->
@@ -290,4 +316,16 @@ function quickLogin(email, pass) {
   if (!user) return;
   AppState.login(user);
   AppState.navigate(user.role === 'student' ? 'student-dashboard' : user.role === 'faculty' ? 'faculty-dashboard' : 'admin-dashboard');
+}
+
+function selectLandingGoogleRole(role) {
+  window._landingGoogleRole = ['student', 'faculty', 'admin'].includes(role) ? role : 'student';
+  const labels = { student: 'Student', faculty: 'Faculty', admin: 'Admin' };
+  const btnText = document.getElementById('landingGoogleBtnText');
+  if (btnText) btnText.textContent = `Continue with Google as ${labels[window._landingGoogleRole]}`;
+
+  document.querySelectorAll('[data-landing-google-role]').forEach(btn => {
+    const isActive = btn.getAttribute('data-landing-google-role') === window._landingGoogleRole;
+    btn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${isActive ? 'bg-navy-800 text-white dark:bg-amber-500 dark:text-navy-950 shadow-sm' : 'sp-text-secondary hover:sp-text-primary'}`;
+  });
 }
