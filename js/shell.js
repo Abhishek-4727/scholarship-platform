@@ -166,6 +166,7 @@ function renderStudentPage(page, params, user) {
     case 'eligibility-result': return renderEligibilityResult(user, params);
     case 'doc-checklist': return renderDocChecklist(user, params);
     case 'saved-schemes': return renderSavedSchemes(user);
+    case 'college-apply': return renderCollegeScholarshipApply(user, params);
     case 'my-applications': return renderMyApplications(user);
     case 'notifications': return renderNotifications(user);
     case 'student-profile': return renderStudentProfile(user);

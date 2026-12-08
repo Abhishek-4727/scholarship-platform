@@ -251,6 +251,7 @@ function shortlistApplicant(csId, studentId) {
   // Notify student
   const student = APP_DATA.getUserById(studentId);
   if (student) {
+    if (!student.notifications) student.notifications = [];
     student.notifications.push({
       id: 'n' + Date.now(),
       type: 'selection',
@@ -260,6 +261,7 @@ function shortlistApplicant(csId, studentId) {
       read: false
     });
   }
+  APP_DATA.saveCollegeScholarships();
   utils.toast(`${applicant.name} shortlisted! ✓`, 'success');
   AppState.render();
 }
@@ -311,6 +313,7 @@ function confirmSelection() {
   // Notify student
   const student = APP_DATA.getUserById(_selectionStudentId);
   if (student) {
+    if (!student.notifications) student.notifications = [];
     student.notifications.push({
       id: 'n' + Date.now(),
       type: 'selection',
@@ -319,13 +322,13 @@ function confirmSelection() {
       date: new Date().toISOString().split('T')[0],
       read: false
     });
-    // Update application status
     if (student.applications) {
       const app = student.applications.find(a => a.schemeId === cs.id.replace('cs', 's'));
       if (app) app.status = 'selected';
     }
   }
 
+  APP_DATA.saveCollegeScholarships();
   closeSelectionModal();
   utils.toast(`${applicant.name} selected! ✓ Reason recorded.`, 'success');
   AppState.render();
@@ -346,6 +349,7 @@ function declineApplicant(csId, studentId) {
 
   const student = APP_DATA.getUserById(studentId);
   if (student) {
+    if (!student.notifications) student.notifications = [];
     student.notifications.push({
       id: 'n' + Date.now(),
       type: 'system',
@@ -355,30 +359,231 @@ function declineApplicant(csId, studentId) {
       read: false
     });
   }
+  APP_DATA.saveCollegeScholarships();
   utils.toast(`Application declined. Decision logged in audit trail.`);
   AppState.render();
 }
 
 // ============================================================
-// SCHOLARSHIP CREATION (Demo)
+// PROFILE EDITING (Student & Faculty edit ONLY their own profile)
+// ============================================================
+function toggleEditProfile() {
+  AppState.editingProfile = !AppState.editingProfile;
+  AppState.render();
+}
+
+function openEditProfileFromApp() {
+  AppState.currentPage = 'student-profile';
+  AppState.pageParams = {};
+  AppState.editingProfile = true;
+  AppState.render();
+  window.scrollTo(0, 0);
+}
+
+function saveStudentProfile(e) {
+  e.preventDefault();
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser || dataUser.role !== 'student') return;
+
+  const form = e.target;
+  const fd = new FormData(form);
+  const name = (fd.get('name') || '').trim() || dataUser.name;
+  const achRaw = (fd.get('achievements') || '').trim();
+  const achievements = achRaw ? achRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  dataUser.name = name;
+  dataUser.avatar = name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase() || dataUser.avatar;
+  dataUser.course = (fd.get('course') || '').trim() || dataUser.course;
+  dataUser.year = Number(fd.get('year')) || 1;
+  dataUser.college = (fd.get('college') || '').trim() || dataUser.college;
+  dataUser.state = fd.get('state') || dataUser.state;
+  dataUser.category = fd.get('category') || dataUser.category;
+  dataUser.gender = fd.get('gender') || dataUser.gender;
+  dataUser.annualIncome = Number(fd.get('annualIncome')) || 0;
+  dataUser.cgpa = Number(fd.get('cgpa')) || 0;
+  dataUser.attendance = Number(fd.get('attendance')) || 0;
+  dataUser.achievements = achievements;
+
+  AppState.editingProfile = false;
+  AppState.refreshUser();
+  if (window.SupabaseService && typeof window.SupabaseService.saveProfile === 'function') {
+    window.SupabaseService.saveProfile(dataUser);
+  }
+  utils.toast('Student profile updated! ✓', 'success');
+  AppState.render();
+}
+
+function saveFacultyProfile(e) {
+  e.preventDefault();
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser || dataUser.role !== 'faculty') return;
+
+  const fd = new FormData(e.target);
+  const name = (fd.get('name') || '').trim() || dataUser.name;
+
+  dataUser.name = name;
+  dataUser.avatar = name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase() || dataUser.avatar;
+  dataUser.college = (fd.get('college') || '').trim() || dataUser.college;
+  dataUser.department = (fd.get('department') || '').trim() || dataUser.department;
+  dataUser.designation = (fd.get('designation') || '').trim() || dataUser.designation;
+
+  AppState.editingProfile = false;
+  AppState.refreshUser();
+  if (window.SupabaseService && typeof window.SupabaseService.saveProfile === 'function') {
+    window.SupabaseService.saveProfile(dataUser);
+  }
+  utils.toast('Faculty profile updated! ✓', 'success');
+  AppState.render();
+}
+
+function toggleConsentPref(key, checked) {
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser) return;
+  dataUser[key] = !!checked;
+  AppState.refreshUser();
+  utils.toast('Consent preference updated', 'info');
+}
+
+// ============================================================
+// STUDENT COLLEGE SCHOLARSHIP APPLICATION
+// ============================================================
+function submitCollegeApplication(e, csId) {
+  e.preventDefault();
+  const dataUser = getMutableCurrentUser();
+  if (!dataUser || dataUser.role !== 'student') return;
+
+  const consentChecked = document.getElementById('collegeConsentCheck')?.checked;
+  if (!consentChecked) {
+    utils.toast('Please provide explicit consent before submitting.', 'error');
+    return;
+  }
+
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
+  if (!cs) return;
+
+  const already = (cs.applicants || []).find(a =>
+    a.studentId === dataUser.id || (a.email && dataUser.email && a.email.toLowerCase() === dataUser.email.toLowerCase())
+  );
+  if (already) {
+    utils.toast('You have already applied for this college scholarship.', 'info');
+    return;
+  }
+
+  const note = document.getElementById('collegeApplicantNote')?.value?.trim() || '';
+  const { scores, total } = utils.computeCollegeScore(dataUser, cs);
+  const today = new Date().toISOString().split('T')[0];
+
+  const applicantEntry = {
+    studentId: dataUser.id,
+    email: dataUser.email,
+    name: dataUser.name,
+    cgpa: Number(dataUser.cgpa || 0),
+    income: Number(dataUser.annualIncome || 0),
+    attendance: Number(dataUser.attendance || 0),
+    achievements: Array.isArray(dataUser.achievements) ? dataUser.achievements.length : 0,
+    scores,
+    total,
+    status: 'applied',
+    reason: '',
+    note,
+    consentGiven: true,
+    applied: today,
+    profileSnapshot: {
+      id: dataUser.id,
+      name: dataUser.name,
+      email: dataUser.email,
+      avatar: dataUser.avatar,
+      course: dataUser.course,
+      year: dataUser.year,
+      college: dataUser.college,
+      state: dataUser.state,
+      category: dataUser.category,
+      cgpa: dataUser.cgpa,
+      attendance: dataUser.attendance,
+      annualIncome: dataUser.annualIncome,
+      achievements: dataUser.achievements || [],
+      documents: dataUser.documents || {}
+    }
+  };
+
+  if (!cs.applicants) cs.applicants = [];
+  cs.applicants.push(applicantEntry);
+  if (!cs.auditTrail) cs.auditTrail = [];
+  cs.auditTrail.push({
+    action: 'Applicant Applied',
+    by: dataUser.name,
+    date: today,
+    detail: `${dataUser.name} submitted application with consent. Estimated score: ${total}/100`
+  });
+
+  // Notify demo faculty coordinator
+  const facultyUser = APP_DATA.getUserById('u4');
+  if (facultyUser) {
+    if (!facultyUser.notifications) facultyUser.notifications = [];
+    facultyUser.notifications.push({
+      id: 'fn' + Date.now(),
+      type: 'system',
+      title: 'New College Scholarship Applicant',
+      message: `${dataUser.name} applied for "${cs.name}" (Score: ${total}/100).`,
+      date: today,
+      read: false
+    });
+  }
+
+  APP_DATA.saveCollegeScholarships();
+  utils.toast(`Application submitted for "${cs.name}"! ✓`, 'success');
+  AppState.navigate('my-applications');
+}
+
+// ============================================================
+// SCHOLARSHIP CREATION (Faculty)
 // ============================================================
 function createScholarship(e) {
   e.preventDefault();
   const form = e.target;
   const name = form.name?.value?.trim();
   if (!name) { utils.toast('Please enter a scholarship name.', 'error'); return; }
-  
-  const totalWeight = ['cgpa','income','attendance','achievements'].reduce((sum, k) => {
-    return sum + (Number(form[`w_${k}`]?.value) || 0);
-  }, 0);
-  
+
+  const wCgpa = Number(form.w_cgpa?.value) || 0;
+  const wIncome = Number(form.w_income?.value) || 0;
+  const wAtt = Number(form.w_attendance?.value) || 0;
+  const wAch = Number(form.w_achievements?.value) || 0;
+  const totalWeight = wCgpa + wIncome + wAtt + wAch;
+
   if (totalWeight !== 100) {
     utils.toast(`Weights must total 100%. Current total: ${totalWeight}%`, 'error');
     return;
   }
 
-  utils.toast(`"${name}" created and criteria published! (Demo — not persisted permanently)`, 'success');
+  const today = new Date().toISOString().split('T')[0];
+  const newCs = {
+    id: 'cs' + Date.now(),
+    name,
+    college: AppState.currentUser?.college || 'Demo Engineering College',
+    createdBy: AppState.currentUser?.id || 'u4',
+    status: 'published',
+    description: form.desc?.value?.trim() || 'College-managed scholarship published for eligible students.',
+    amount: form.amount?.value?.trim() || '₹20,000 per year',
+    seats: Number(form.seats?.value) || 3,
+    deadline: form.deadline?.value || '2027-02-15',
+    criteria: {
+      cgpa: { label: 'CGPA (Last Semester)', weight: wCgpa },
+      income: { label: 'Financial Need (Lower income = higher score)', weight: wIncome },
+      attendance: { label: 'Attendance %', weight: wAtt },
+      achievements: { label: 'Achievements / Extracurricular', weight: wAch }
+    },
+    applicants: [],
+    auditTrail: [
+      { action: 'Scholarship Created', by: AppState.currentUser?.name || 'Faculty', date: today, detail: `${name} created` },
+      { action: 'Criteria Published', by: AppState.currentUser?.name || 'Faculty', date: today, detail: `Weights: CGPA ${wCgpa}%, Income ${wIncome}%, Attendance ${wAtt}%, Achievements ${wAch}%` }
+    ]
+  };
+
+  APP_DATA.collegeScholarships.push(newCs);
+  APP_DATA.saveCollegeScholarships();
+  utils.toast(`"${name}" created and published for students! ✓`, 'success');
   form.reset();
+  AppState.render();
 }
 
 // ============================================================

@@ -3,7 +3,7 @@
 // ============================================================
 
 function renderFacultyDashboard(user) {
-  const cs = APP_DATA.collegeScholarships.filter(c => c.college === user.college || c.createdBy === user.id);
+  const cs = APP_DATA.collegeScholarships;
   const totalApplicants = cs.reduce((sum, c) => sum + c.applicants.length, 0);
   const totalSelected = cs.reduce((sum, c) => sum + c.applicants.filter(a => a.status === 'selected').length, 0);
   const totalShortlisted = cs.reduce((sum, c) => sum + c.applicants.filter(a => a.status === 'shortlisted').length, 0);
@@ -113,9 +113,6 @@ function renderFacultyDashboard(user) {
 // FACULTY SCHOLARSHIP SETUP
 // ============================================================
 function renderFacultyScholarshipSetup(user) {
-  const cs = APP_DATA.collegeScholarships[0];
-  const totalWeight = Object.values(cs.criteria).reduce((s, c) => s + c.weight, 0);
-
   return `
   <div class="max-w-3xl mx-auto px-3 sm:px-5 py-5">
     <div class="mb-5">
@@ -127,64 +124,67 @@ function renderFacultyScholarshipSetup(user) {
       ${icons.shield} <strong class="sp-text-primary">Fairness principle:</strong> Weights are set by the college and published transparently prior to applicant scoring. Any change after review starts must be recorded in the audit trail.
     </div>
 
-    <!-- Published scholarship -->
-    <div class="sp-card p-5 mb-5">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="font-bold sp-text-primary text-base">${cs.name}</h2>
-        ${utils.statusBadge(cs.status)}
-      </div>
+    <!-- Published scholarships -->
+    ${APP_DATA.collegeScholarships.map(cs => {
+      const totalWeight = Object.values(cs.criteria).reduce((s, c) => s + c.weight, 0);
+      return `
+      <div class="sp-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold sp-text-primary text-base">${cs.name}</h2>
+          ${utils.statusBadge(cs.status)}
+        </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-4">
-        <div class="sp-card-muted p-2.5">
-          <div class="text-[11px] sp-text-muted mb-0.5">Amount</div>
-          <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.amount}</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-4">
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[11px] sp-text-muted mb-0.5">Amount</div>
+            <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.amount}</div>
+          </div>
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[11px] sp-text-muted mb-0.5">Seats</div>
+            <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.seats}</div>
+          </div>
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[11px] sp-text-muted mb-0.5">Deadline</div>
+            <div class="font-bold sp-text-primary text-xs sm:text-sm">${utils.formatDate(cs.deadline)}</div>
+          </div>
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[11px] sp-text-muted mb-0.5">Applicants</div>
+            <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.applicants.length}</div>
+          </div>
         </div>
-        <div class="sp-card-muted p-2.5">
-          <div class="text-[11px] sp-text-muted mb-0.5">Seats</div>
-          <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.seats}</div>
-        </div>
-        <div class="sp-card-muted p-2.5">
-          <div class="text-[11px] sp-text-muted mb-0.5">Deadline</div>
-          <div class="font-bold sp-text-primary text-xs sm:text-sm">${utils.formatDate(cs.deadline)}</div>
-        </div>
-        <div class="sp-card-muted p-2.5">
-          <div class="text-[11px] sp-text-muted mb-0.5">Applicants</div>
-          <div class="font-bold sp-text-primary text-xs sm:text-sm">${cs.applicants.length}</div>
-        </div>
-      </div>
 
-      <p class="text-xs sm:text-sm sp-text-secondary mb-4">${cs.description}</p>
+        <p class="text-xs sm:text-sm sp-text-secondary mb-4">${cs.description}</p>
 
-      <!-- Criteria weights -->
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold sp-text-primary text-sm">Published Criteria & Weights (Set by College)</h3>
-        <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-forest-50 text-forest-700 dark:bg-emerald-950/60 dark:text-emerald-300">Total: ${totalWeight}%</span>
-      </div>
-      <div class="space-y-3 mb-4">
-        ${Object.entries(cs.criteria).map(([key, c]) => `
-          <div class="flex items-center gap-3">
-            <div class="flex-1">
-              <div class="text-xs sm:text-sm font-semibold sp-text-primary">${c.label}</div>
-              <div class="w-full bg-warm-200 dark:bg-navy-800 rounded-full h-2 mt-1.5 overflow-hidden">
-                <div class="bg-navy-800 dark:bg-amber-400 h-2 rounded-full" style="width: ${c.weight}%"></div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold sp-text-primary text-sm">Published Criteria & Weights (Set by College)</h3>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-forest-50 text-forest-700 dark:bg-emerald-950/60 dark:text-emerald-300">Total: ${totalWeight}%</span>
+        </div>
+        <div class="space-y-3 mb-4">
+          ${Object.entries(cs.criteria).map(([key, c]) => `
+            <div class="flex items-center gap-3">
+              <div class="flex-1">
+                <div class="text-xs sm:text-sm font-semibold sp-text-primary">${c.label}</div>
+                <div class="w-full bg-warm-200 dark:bg-navy-800 rounded-full h-2 mt-1.5 overflow-hidden">
+                  <div class="bg-navy-800 dark:bg-amber-400 h-2 rounded-full" style="width: ${c.weight}%"></div>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0 w-12">
+                <span class="text-base font-extrabold text-saffron-600 dark:text-amber-400">${c.weight}%</span>
               </div>
             </div>
-            <div class="text-right flex-shrink-0 w-12">
-              <span class="text-base font-extrabold text-saffron-600 dark:text-amber-400">${c.weight}%</span>
-            </div>
-          </div>
-        `).join('')}
-      </div>
+          `).join('')}
+        </div>
 
-      <div class="flex gap-2 flex-wrap">
-        <button onclick="AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="btn-primary text-xs sm:text-sm px-4 py-2">
-          View Ranked Applicants →
-        </button>
-        <button onclick="utils.toast('Criteria locked after publication (Demo — create a new scholarship below)', 'info')" class="btn-outline text-xs sm:text-sm px-4 py-2">
-          Edit Criteria (Demo)
-        </button>
-      </div>
-    </div>
+        <div class="flex gap-2 flex-wrap">
+          <button onclick="AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="btn-primary text-xs sm:text-sm px-4 py-2">
+            View Ranked Applicants →
+          </button>
+          <button onclick="utils.toast('Criteria locked after publication (create a new scholarship below)', 'info')" class="btn-outline text-xs sm:text-sm px-4 py-2">
+            Edit Criteria (Demo)
+          </button>
+        </div>
+      </div>`;
+    }).join('')}
 
     <!-- Create new scholarship -->
     <div class="sp-card p-5">
@@ -355,7 +355,7 @@ function renderFacultyApplicants(user, params) {
               <div class="mt-3.5 flex gap-2 flex-wrap">
                 <button onclick="AppState.navigate('faculty-applicant-review', {csId:'${cs.id}', studentId:'${a.studentId}'})"
                   class="btn-primary text-xs px-3.5 py-2">Review Materials →</button>
-                ${a.status === 'preparing' || a.status === '' ? `
+                ${a.status === 'preparing' || a.status === 'applied' || a.status === '' ? `
                   <button onclick="shortlistApplicant('${cs.id}', '${a.studentId}')" class="btn-outline text-xs px-3.5 py-2">Shortlist</button>
                 ` : ''}
                 ${a.status === 'shortlisted' ? `
@@ -397,7 +397,21 @@ function renderFacultyApplicants(user, params) {
 function renderApplicantReview(user, params) {
   const cs = APP_DATA.collegeScholarships.find(c => c.id === params.csId);
   const applicant = cs?.applicants.find(a => a.studentId === params.studentId);
-  const student = APP_DATA.getUserById(params.studentId);
+  const student = APP_DATA.getUserById(params.studentId) || applicant?.profileSnapshot || (applicant ? {
+    id: applicant.studentId,
+    name: applicant.name,
+    avatar: applicant.name.split(' ').map(p=>p[0]).join('').substring(0,2).toUpperCase(),
+    course: 'Undergraduate Program',
+    year: 1,
+    category: 'General',
+    cgpa: applicant.cgpa,
+    attendance: applicant.attendance,
+    annualIncome: applicant.income,
+    state: 'India',
+    college: cs.college,
+    achievements: [],
+    documents: {}
+  } : null);
   if (!cs || !applicant || !student) return `<div class="p-6 text-red-600">Applicant not found.</div>`;
 
   return `
@@ -482,7 +496,7 @@ function renderApplicantReview(user, params) {
     <div class="sp-card p-4">
       <h3 class="font-bold sp-text-primary mb-3 text-sm">Selection Actions</h3>
       <div class="space-y-2">
-        ${applicant.status === 'preparing' ? `
+        ${applicant.status === 'preparing' || applicant.status === 'applied' ? `
           <button onclick="shortlistApplicant('${cs.id}', '${student.id}'); AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="w-full btn-primary py-2.5 text-sm">Shortlist Applicant</button>
         ` : ''}
         ${applicant.status === 'shortlisted' ? `
@@ -558,37 +572,79 @@ function renderAuditTrail(user, params) {
 // FACULTY PROFILE
 // ============================================================
 function renderFacultyProfile(user) {
+  const isEditing = !!AppState.editingProfile;
+
   return `
   <div class="max-w-2xl mx-auto px-3 sm:px-5 py-5">
-    <div class="mb-5">
-      <h1 class="text-2xl font-extrabold sp-text-primary">Faculty Profile</h1>
-      <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Scholarship coordinator role & permissions — demo data</p>
+    <div class="mb-5 flex items-center justify-between flex-wrap gap-2">
+      <div>
+        <h1 class="text-2xl font-extrabold sp-text-primary">Faculty Profile</h1>
+        <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Edit your coordinator details & permissions — demo data</p>
+      </div>
+      <button type="button" onclick="toggleEditProfile()" class="${isEditing ? 'btn-outline' : 'btn-primary'} text-xs px-3.5 py-2">
+        ${isEditing ? 'Cancel Editing' : '✎ Edit My Profile'}
+      </button>
     </div>
-    <div class="sp-card p-5 mb-4">
-      <div class="flex items-center gap-4 mb-4">
-        <div class="w-16 h-16 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-xl">${user.avatar}</div>
-        <div>
-          <h2 class="text-xl font-extrabold sp-text-primary">${user.name}</h2>
-          <div class="text-sm sp-text-muted">${user.email}</div>
-          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 mt-1 capitalize">${user.role} Account</span>
+
+    ${isEditing ? `
+      <form onsubmit="saveFacultyProfile(event)" class="sp-card p-5 mb-4 space-y-3.5">
+        <div class="flex items-center gap-3 pb-3 border-b sp-divider">
+          <div class="w-12 h-12 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-base">${user.avatar}</div>
+          <div>
+            <div class="font-bold text-sm sp-text-primary">Editing Faculty Profile</div>
+            <div class="text-xs sp-text-muted">${user.email}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Full Name</label>
+            <input type="text" name="name" value="${user.name || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">College / Institution</label>
+            <input type="text" name="college" value="${user.college || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Department</label>
+            <input type="text" name="department" value="${user.department || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Designation</label>
+            <input type="text" name="designation" value="${user.designation || ''}" required class="form-input" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="btn-primary flex-1 py-2.5 text-sm font-bold">Save Profile Changes</button>
+          <button type="button" onclick="toggleEditProfile()" class="btn-outline px-4 py-2.5 text-sm">Cancel</button>
+        </div>
+      </form>
+    ` : `
+      <div class="sp-card p-5 mb-4">
+        <div class="flex items-center gap-4 mb-4">
+          <div class="w-16 h-16 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-xl">${user.avatar}</div>
+          <div>
+            <h2 class="text-xl font-extrabold sp-text-primary">${user.name}</h2>
+            <div class="text-sm sp-text-muted">${user.email}</div>
+            <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 mt-1 capitalize">${user.role} Account</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          ${[
+            { label: 'College', value: user.college || 'Not set' },
+            { label: 'Department', value: user.department || 'Not set' },
+            { label: 'Designation', value: user.designation || 'Not set' },
+            { label: 'Access Scope', value: 'Coordinator (Read-only student profiles)' }
+          ].map(f => `
+            <div class="sp-card-muted p-2.5">
+              <div class="text-[11px] sp-text-muted mb-0.5">${f.label}</div>
+              <div class="font-bold sp-text-primary text-xs sm:text-sm">${f.value}</div>
+            </div>
+          `).join('')}
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        ${[
-          { label: 'College', value: user.college },
-          { label: 'Department', value: user.department },
-          { label: 'Designation', value: user.designation },
-          { label: 'Access Scope', value: 'Coordinator (Read-only student profiles)' }
-        ].map(f => `
-          <div class="sp-card-muted p-2.5">
-            <div class="text-[11px] sp-text-muted mb-0.5">${f.label}</div>
-            <div class="font-bold sp-text-primary text-xs sm:text-sm">${f.value}</div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
+    `}
     <div class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800/60 rounded-xl p-4 text-xs text-saffron-700 dark:text-amber-300">
-      <strong>Access boundaries:</strong> You can view student materials only for relevant college scholarships with student consent. You cannot edit student profiles.
+      <strong>Access boundaries:</strong> You can edit your own faculty profile above. You can view student materials only for relevant college scholarships with student consent, and you cannot edit student profiles.
     </div>
   </div>`;
 }

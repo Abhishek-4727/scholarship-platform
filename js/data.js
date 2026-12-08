@@ -1166,6 +1166,28 @@ window.APP_DATA = {
         { action: "Applicant Shortlisted", by: "Dr. Rekha Verma", date: "2026-11-25", detail: "Priya Sharma shortlisted. Score: 89/100" },
         { action: "Applicant Selected", by: "Dr. Rekha Verma", date: "2026-11-26", detail: "Arjun Mehta selected. Reason: Highest financial need among qualified applicants." }
       ]
+    },
+    {
+      id: "cs2",
+      name: "Demo College Need-Cum-Merit Support Grant 2026",
+      college: "Demo Engineering College",
+      createdBy: "u4",
+      status: "published",
+      description: "Financial assistance grant for undergraduate students demonstrating financial need alongside steady academic attendance and performance.",
+      amount: "₹18,000 per semester",
+      seats: 5,
+      deadline: "2027-01-20",
+      criteria: {
+        cgpa: { label: "CGPA (Last Semester)", weight: 30 },
+        income: { label: "Financial Need (Lower income = higher score)", weight: 45 },
+        attendance: { label: "Attendance %", weight: 15 },
+        achievements: { label: "Achievements / Extracurricular", weight: 10 }
+      },
+      applicants: [],
+      auditTrail: [
+        { action: "Scholarship Created", by: "Dr. Rekha Verma", date: "2026-11-15", detail: "Need-Cum-Merit Support Grant 2026 created" },
+        { action: "Criteria Published", by: "Dr. Rekha Verma", date: "2026-11-16", detail: "Weights: CGPA 30%, Income 45%, Attendance 15%, Achievements 10%" }
+      ]
     }
   ],
 
@@ -1252,5 +1274,26 @@ window.APP_DATA.daysUntil = function(dateStr) {
   d.setHours(0,0,0,0);
   return Math.ceil((d - now) / (1000 * 60 * 60 * 24));
 };
+
+// Helper: save/load college scholarships in localStorage so student applications & faculty updates persist
+window.APP_DATA.saveCollegeScholarships = function() {
+  try {
+    localStorage.setItem('scholarpath_college_scholarships_v1', JSON.stringify(this.collegeScholarships));
+  } catch (e) {}
+};
+
+window.APP_DATA.loadCollegeScholarships = function() {
+  try {
+    const raw = localStorage.getItem('scholarpath_college_scholarships_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        this.collegeScholarships = parsed;
+      }
+    }
+  } catch (e) {}
+};
+
+window.APP_DATA.loadCollegeScholarships();
 
 console.log(`✅ Loaded ${window.APP_DATA.schemes.length} scholarships across all Indian states and Union Territories.`);

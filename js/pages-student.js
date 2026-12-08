@@ -179,6 +179,52 @@ function renderStudentDashboard(user) {
     <!-- Visible Progress Path -->
     ${renderJourneyProgressPath(user, docPct)}
 
+    <!-- COLLEGE SCHOLARSHIPS (APPLY DIRECTLY IN PLATFORM) -->
+    <section class="sp-card p-4 sm:p-5 mb-5" aria-label="College scholarships open for application">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <div>
+          <h2 class="font-extrabold text-base sp-text-primary flex items-center gap-2">
+            <span class="text-saffron-600 dark:text-amber-400">${icons.award}</span>
+            College Scholarships (Apply Directly)
+          </h2>
+          <p class="text-xs sp-text-muted">Scholarships published by college faculty — review criteria weights & apply with consent</p>
+        </div>
+        <button onclick="AppState.navigate('my-applications')" class="text-xs font-semibold text-saffron-600 dark:text-amber-400 hover:underline">My Applications →</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        ${APP_DATA.collegeScholarships.filter(cs => cs.status === 'published').map(cs => {
+          const myApp = (cs.applicants || []).find(a =>
+            a.studentId === user.id || (a.email && user.email && a.email.toLowerCase() === user.email.toLowerCase())
+          );
+          return `
+          <div class="sp-card-muted p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                ${utils.deadlineBadge(cs.deadline)}
+                ${myApp ? utils.statusBadge(myApp.status) : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">Open for Application</span>`}
+              </div>
+              <h3 class="font-bold text-sm sp-text-primary leading-snug">${cs.name}</h3>
+              <div class="text-[11px] sp-text-muted mt-0.5">${cs.college} · ${cs.seats} seats · <strong class="text-forest-600 dark:text-emerald-400">${cs.amount}</strong></div>
+              <p class="text-xs sp-text-secondary mt-1.5 line-clamp-2">${cs.description}</p>
+              <div class="flex flex-wrap gap-1 mt-2">
+                ${Object.entries(cs.criteria).map(([k, cr]) => `
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-navy-900 border sp-border sp-text-secondary">${cr.weight}% ${cr.label.split('(')[0].trim()}</span>
+                `).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t sp-divider">
+              <span class="text-[11px] sp-text-muted">${icons.calendar} Due ${utils.formatDate(cs.deadline)}</span>
+              ${myApp ? `
+                <button onclick="AppState.navigate('college-apply', {id:'${cs.id}'})" class="btn-outline text-xs px-3 py-1.5">View Application</button>
+              ` : `
+                <button onclick="AppState.navigate('college-apply', {id:'${cs.id}'})" class="btn-primary text-xs px-3.5 py-1.5">Apply Now →</button>
+              `}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>
+
     <!-- KPI strip -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
       ${[
@@ -1060,46 +1106,178 @@ function renderSavedSchemes(user) {
 }
 
 // ============================================================
+// COLLEGE SCHOLARSHIP APPLY & CONSENT SCREEN
+// ============================================================
+function renderCollegeScholarshipApply(user, params) {
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === params.id) || APP_DATA.collegeScholarships[0];
+  if (!cs) return `<div class="p-6 text-red-600">College scholarship not found.</div>`;
+
+  const existingApp = (cs.applicants || []).find(a =>
+    a.studentId === user.id || (a.email && user.email && a.email.toLowerCase() === user.email.toLowerCase())
+  );
+  const preview = utils.computeCollegeScore(user, cs);
+
+  return `
+  <div class="max-w-3xl mx-auto px-3 sm:px-5 py-5">
+    <button onclick="AppState.navigate('student-dashboard')" class="text-xs font-semibold text-navy-800 dark:text-amber-400 hover:underline mb-4 flex items-center gap-1">
+      ← Back to Dashboard
+    </button>
+
+    <div class="sp-card p-5 mb-4">
+      <div class="flex items-center gap-2 flex-wrap mb-2">
+        ${utils.deadlineBadge(cs.deadline)}
+        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-navy-50 text-navy-800 border border-navy-200 dark:bg-navy-800 dark:text-navy-100 dark:border-navy-600">${cs.college}</span>
+        ${existingApp ? utils.statusBadge(existingApp.status) : ''}
+      </div>
+      <h1 class="text-xl font-extrabold sp-text-primary mb-1">${cs.name}</h1>
+      <p class="text-xs sm:text-sm sp-text-secondary mb-4">${cs.description}</p>
+      <div class="grid grid-cols-3 gap-2.5 text-xs sm:text-sm">
+        <div class="sp-card-muted p-2.5">
+          <div class="text-[11px] sp-text-muted">Award</div>
+          <div class="font-bold text-forest-600 dark:text-emerald-400">${cs.amount}</div>
+        </div>
+        <div class="sp-card-muted p-2.5">
+          <div class="text-[11px] sp-text-muted">Seats</div>
+          <div class="font-bold sp-text-primary">${cs.seats}</div>
+        </div>
+        <div class="sp-card-muted p-2.5">
+          <div class="text-[11px] sp-text-muted">Deadline</div>
+          <div class="font-bold sp-text-primary">${utils.formatDate(cs.deadline)}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transparent criteria & estimated score -->
+    <div class="sp-card p-5 mb-4">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h2 class="font-bold text-sm sp-text-primary">Published College Criteria & Score Estimate</h2>
+        <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+          Estimated Score: ${preview.total} / 100
+        </span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+        ${Object.entries(cs.criteria).map(([k, cr]) => `
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[11px] sp-text-muted leading-tight">${cr.label.split('(')[0].trim()}</div>
+            <div class="font-extrabold text-sm sp-text-primary mt-0.5">${preview.scores[k]} <span class="text-xs font-normal sp-text-muted">/ ${cr.weight}</span></div>
+            <div class="text-[10px] sp-text-secondary mt-0.5">Weight: ${cr.weight}%</div>
+          </div>
+        `).join('')}
+      </div>
+      <p class="text-[11px] sp-text-muted">
+        Estimated scores follow the published college weights and help explain how faculty review applications. Faculty make the final selection with a written reason.
+      </p>
+    </div>
+
+    <!-- Profile details preview -->
+    <div class="sp-card p-5 mb-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold text-sm sp-text-primary">Your Details to Share</h2>
+        <button type="button" onclick="openEditProfileFromApp()" class="btn-outline text-xs px-3 py-1.5">Edit My Profile</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+        ${[
+          { label: 'Name', value: user.name },
+          { label: 'Course & Year', value: `${user.course || 'UG'} · Yr ${user.year || 1}` },
+          { label: 'CGPA', value: user.cgpa || 'N/A' },
+          { label: 'Attendance', value: `${user.attendance || 0}%` },
+          { label: 'Annual Income', value: `₹${(user.annualIncome||0).toLocaleString('en-IN')}` },
+          { label: 'Achievements', value: `${(user.achievements||[]).length} listed` }
+        ].map(f => `
+          <div class="sp-card-muted p-2.5">
+            <div class="text-[10px] sp-text-muted">${f.label}</div>
+            <div class="font-bold sp-text-primary mt-0.5 truncate">${f.value}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    ${existingApp ? `
+      <div class="sp-card p-5 border-l-4 border-l-forest-600">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="font-bold text-sm sp-text-primary">Application Submitted</h2>
+          ${utils.statusBadge(existingApp.status)}
+        </div>
+        <p class="text-xs sp-text-secondary mb-2">
+          Applied on ${utils.formatDate(existingApp.applied)} · Recorded score: <strong>${existingApp.total}/100</strong>
+        </p>
+        ${existingApp.reason ? `
+          <div class="bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800 rounded-xl p-3 text-xs text-forest-700 dark:text-emerald-200 mb-3">
+            <strong>Faculty selection reason:</strong> ${existingApp.reason}
+          </div>
+        ` : ''}
+        <button onclick="AppState.navigate('my-applications')" class="btn-primary text-xs px-4 py-2">View in My Applications →</button>
+      </div>
+    ` : `
+      <form onsubmit="submitCollegeApplication(event, '${cs.id}')" class="sp-card p-5">
+        <h2 class="font-bold text-sm sp-text-primary mb-3">Consent & Submit Application</h2>
+        <div class="mb-3">
+          <label class="block text-xs font-semibold sp-text-secondary mb-1" for="collegeApplicantNote">Short statement for scholarship committee (optional)</label>
+          <textarea id="collegeApplicantNote" name="note" rows="2" placeholder="Briefly describe your academic goals or financial need..." class="form-input"></textarea>
+        </div>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl sp-card-muted mb-4 cursor-pointer text-xs sp-text-secondary">
+          <input type="checkbox" id="collegeConsentCheck" required class="accent-amber-600 w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>I give explicit consent to share my profile details, academic metrics, financial need info, and document readiness with the authorized <strong>${cs.college}</strong> scholarship coordinator for reviewing this application.</span>
+        </label>
+        <button type="submit" class="btn-forest w-full py-3 text-sm font-bold">
+          Submit College Scholarship Application →
+        </button>
+      </form>
+    `}
+  </div>`;
+}
+
+// ============================================================
 // MY APPLICATIONS
 // ============================================================
 function renderMyApplications(user) {
   const apps = user.applications || [];
-  const stepLabels = { preparing: 1, shortlisted: 2, selected: 3, declined: 0 };
-  const steps = ['Preparing Docs', 'Shortlisted', 'Selected'];
+  const stepLabels = { preparing: 1, applied: 1, shortlisted: 2, selected: 3, declined: 0 };
+  const steps = ['Applied / Preparing', 'Shortlisted', 'Selected'];
+
+  const myCollegeApps = APP_DATA.collegeScholarships.map(cs => {
+    const entry = (cs.applicants || []).find(a =>
+      a.studentId === user.id || (a.email && user.email && a.email.toLowerCase() === user.email.toLowerCase())
+    );
+    return { cs, entry };
+  });
 
   return `
   <div class="max-w-3xl mx-auto px-3 sm:px-5 py-5">
     <div class="mb-5">
       <h1 class="text-2xl font-extrabold sp-text-primary">My Applications</h1>
-      <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Preparation progress and college selection notifications — demo data</p>
+      <p class="text-xs sm:text-sm sp-text-muted mt-0.5">College scholarship applications & government scheme preparation — demo data</p>
     </div>
 
-    <div class="sp-card-muted p-3.5 mb-4 text-xs sp-text-secondary">
-      ${icons.info} Applications are prepared here and submitted on the <strong class="sp-text-primary">official external portal</strong>. College scholarship outcomes shown here are demo notifications.
-    </div>
-
-    ${apps.length === 0 ? `
-      <div class="sp-card p-10 text-center">
-        <div class="text-4xl mb-3">📄</div>
-        <p class="text-sm sp-text-muted mb-3">No applications in progress yet.</p>
-        <button onclick="AppState.navigate('schemes')" class="btn-primary text-sm px-5 py-2">Discover Schemes →</button>
+    <!-- COLLEGE SCHOLARSHIPS -->
+    <section class="mb-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm sm:text-base sp-text-primary flex items-center gap-2">${icons.award} College Scholarships</h2>
+        <span class="text-xs sp-text-muted">${myCollegeApps.filter(x => x.entry).length} applied</span>
       </div>
-    ` : apps.map(a => {
-      const scheme = APP_DATA.getSchemeById(a.schemeId);
-      if (!scheme) return '';
-      const step = stepLabels[a.status] || 0;
-      return `
-        <div class="sp-card p-5 mb-4">
-          <div class="flex items-start justify-between gap-2 mb-4">
-            <div>
-              <h3 class="font-bold sp-text-primary text-sm sm:text-base">${scheme.name}</h3>
-              <p class="text-xs sp-text-muted mt-0.5">${scheme.source} · ${a.applied ? 'Updated: ' + utils.formatDate(a.applied) : 'Preparing'}</p>
-            </div>
-            ${utils.statusBadge(a.status)}
-          </div>
 
-          <!-- Progress tracker -->
-          <div class="flex items-center justify-between mb-4 relative px-2">
+      ${myCollegeApps.map(({ cs, entry }) => {
+        if (!entry) {
+          return `
+          <div class="sp-card p-4 mb-3 flex items-center justify-between gap-3 flex-wrap">
+            <div class="min-w-0">
+              <div class="font-bold text-sm sp-text-primary">${cs.name}</div>
+              <div class="text-xs sp-text-muted">${cs.college} · ${cs.amount} · Deadline: ${utils.formatDate(cs.deadline)}</div>
+            </div>
+            <button onclick="AppState.navigate('college-apply', {id:'${cs.id}'})" class="btn-primary text-xs px-3.5 py-2 flex-shrink-0">Apply Now →</button>
+          </div>`;
+        }
+        const step = stepLabels[entry.status] || 1;
+        return `
+        <div class="sp-card p-5 mb-3">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold sp-text-primary text-sm sm:text-base">${cs.name}</h3>
+              <p class="text-xs sp-text-muted mt-0.5">${cs.college} · Applied: ${utils.formatDate(entry.applied)} · Score: <strong>${entry.total}/100</strong></p>
+            </div>
+            ${utils.statusBadge(entry.status)}
+          </div>
+          <div class="flex items-center justify-between mb-3 relative px-2">
             <div class="absolute left-6 right-6 top-3 h-0.5 bg-warm-200 dark:bg-navy-700 z-0"></div>
             <div class="absolute left-6 top-3 h-0.5 bg-forest-600 dark:bg-emerald-400 z-0 transition-all" style="width: ${step >= 3 ? 'calc(100% - 3rem)' : step === 2 ? '50%' : '0%'}"></div>
             ${steps.map((s, i) => `
@@ -1112,16 +1290,51 @@ function renderMyApplications(user) {
               </div>
             `).join('')}
           </div>
-
-          <div class="flex gap-2 flex-wrap">
-            <button onclick="AppState.navigate('scheme-detail', {id:'${scheme.id}'})" class="btn-outline text-xs px-3 py-1.5">View Scheme</button>
-            <button onclick="AppState.navigate('doc-checklist', {id:'${scheme.id}'})" class="btn-outline text-xs px-3 py-1.5">Doc Checklist</button>
-            <a href="${scheme.officialLink}" target="_blank" rel="noopener noreferrer" class="btn-forest text-xs px-3 py-1.5 ml-auto">
-              Official Portal ${icons.external}
-            </a>
-          </div>
+          ${entry.reason ? `
+            <div class="bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800 rounded-xl p-2.5 text-xs text-forest-700 dark:text-emerald-200 mb-3">
+              <strong>Faculty decision reason:</strong> ${entry.reason}
+            </div>
+          ` : ''}
+          <button onclick="AppState.navigate('college-apply', {id:'${cs.id}'})" class="btn-outline text-xs px-3 py-1.5">View Application Details</button>
         </div>`;
-    }).join('')}
+      }).join('')}
+    </section>
+
+    <!-- GOVERNMENT SCHEME PREPARATION -->
+    <section>
+      <h2 class="font-bold text-sm sm:text-base sp-text-primary flex items-center gap-2 mb-3">${icons.doc} Government Scheme Preparation</h2>
+      <div class="sp-card-muted p-3.5 mb-3 text-xs sp-text-secondary">
+        ${icons.info} Government scholarships are prepared here and submitted on the <strong class="sp-text-primary">official external portal</strong>.
+      </div>
+
+      ${apps.length === 0 ? `
+        <div class="sp-card p-8 text-center">
+          <p class="text-sm sp-text-muted mb-3">No government schemes tracked for preparation yet.</p>
+          <button onclick="AppState.navigate('schemes')" class="btn-primary text-sm px-5 py-2">Discover Schemes →</button>
+        </div>
+      ` : apps.map(a => {
+        const scheme = APP_DATA.getSchemeById(a.schemeId);
+        if (!scheme) return '';
+        const step = stepLabels[a.status] || 0;
+        return `
+          <div class="sp-card p-5 mb-3">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-bold sp-text-primary text-sm sm:text-base">${scheme.name}</h3>
+                <p class="text-xs sp-text-muted mt-0.5">${scheme.source} · ${a.applied ? 'Updated: ' + utils.formatDate(a.applied) : 'Preparing'}</p>
+              </div>
+              ${utils.statusBadge(a.status)}
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button onclick="AppState.navigate('scheme-detail', {id:'${scheme.id}'})" class="btn-outline text-xs px-3 py-1.5">View Scheme</button>
+              <button onclick="AppState.navigate('doc-checklist', {id:'${scheme.id}'})" class="btn-outline text-xs px-3 py-1.5">Doc Checklist</button>
+              <a href="${scheme.officialLink}" target="_blank" rel="noopener noreferrer" class="btn-forest text-xs px-3 py-1.5 ml-auto">
+                Official Portal ${icons.external}
+              </a>
+            </div>
+          </div>`;
+      }).join('')}
+    </section>
   </div>`;
 }
 
@@ -1172,72 +1385,153 @@ function renderNotifications(user) {
 // STUDENT PROFILE
 // ============================================================
 function renderStudentProfile(user) {
+  const isEditing = !!AppState.editingProfile;
+  const consentFaculty = user.consentFaculty !== false;
+  const consentDocs = user.consentDocs !== false;
+  const consentReminders = !!user.consentReminders;
+
   return `
   <div class="max-w-2xl mx-auto px-3 sm:px-5 py-5">
-    <div class="mb-5">
-      <h1 class="text-2xl font-extrabold sp-text-primary">My Profile</h1>
-      <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Your details used for eligibility guidance — demo data</p>
+    <div class="mb-5 flex items-center justify-between flex-wrap gap-2">
+      <div>
+        <h1 class="text-2xl font-extrabold sp-text-primary">My Profile</h1>
+        <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Edit your own details for eligibility checks and college scholarship applications</p>
+      </div>
+      <button type="button" onclick="toggleEditProfile()" class="${isEditing ? 'btn-outline' : 'btn-primary'} text-xs px-3.5 py-2">
+        ${isEditing ? 'Cancel Editing' : '✎ Edit My Profile'}
+      </button>
     </div>
 
     <div class="sp-card-muted p-3.5 mb-4 text-xs sp-text-secondary">
-      <strong class="sp-text-primary">${icons.shield} Privacy:</strong> Only you see your full profile. Faculty can view only materials relevant to a scholarship you applied for, subject to your consent.
+      <strong class="sp-text-primary">${icons.shield} Privacy:</strong> Only you can edit or view your full profile. Faculty can view only materials relevant to a scholarship you apply to, subject to your consent.
     </div>
 
-    <div class="sp-card p-5 mb-4">
-      <div class="flex items-center gap-4 mb-4">
-        <div class="w-16 h-16 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-xl">${user.avatar}</div>
-        <div>
-          <h2 class="text-xl font-extrabold sp-text-primary">${user.name}</h2>
-          <div class="text-sm sp-text-muted">${user.email}</div>
-          <div class="mt-1">${utils.categoryBadge(user.category)}</div>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        ${[
-          { label: 'Course', value: user.course },
-          { label: 'Year', value: `Year ${user.year}` },
-          { label: 'College', value: user.college },
-          { label: 'State', value: user.state },
-          { label: 'CGPA', value: user.cgpa },
-          { label: 'Attendance', value: `${user.attendance}%` },
-          { label: 'Annual Income', value: `₹${(user.annualIncome||0).toLocaleString('en-IN')}` },
-          { label: 'Gender', value: user.gender }
-        ].map(f => `
-          <div class="sp-card-muted p-2.5">
-            <div class="text-[11px] sp-text-muted font-semibold mb-0.5">${f.label}</div>
-            <div class="font-bold sp-text-primary text-xs sm:text-sm">${f.value}</div>
+    ${isEditing ? `
+      <form onsubmit="saveStudentProfile(event)" class="sp-card p-5 mb-4 space-y-3.5">
+        <div class="flex items-center gap-3 pb-3 border-b sp-divider">
+          <div class="w-12 h-12 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-base">${user.avatar}</div>
+          <div>
+            <div class="font-bold text-sm sp-text-primary">Editing Student Profile</div>
+            <div class="text-xs sp-text-muted">${user.email}</div>
           </div>
-        `).join('')}
-      </div>
-      ${user.achievements && user.achievements.length > 0 ? `
-        <div class="mt-3 sp-card-muted p-3">
-          <div class="text-[11px] sp-text-muted font-semibold mb-1">Achievements</div>
-          ${user.achievements.map(a => `<div class="text-xs sm:text-sm sp-text-primary flex items-start gap-1.5"><span class="text-saffron-500">${icons.star}</span>${a}</div>`).join('')}
         </div>
-      ` : ''}
-    </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Full Name</label>
+            <input type="text" name="name" value="${user.name || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Course / Program</label>
+            <input type="text" name="course" value="${user.course || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Year of Study</label>
+            <input type="number" name="year" value="${user.year || 1}" min="1" max="6" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">College / Institution</label>
+            <input type="text" name="college" value="${user.college || ''}" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">State of Domicile</label>
+            <select name="state" required class="form-input">
+              ${APP_DATA.allStates.map(st => `<option value="${st}" ${user.state===st?'selected':''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Social Category</label>
+            <select name="category" required class="form-input">
+              ${['General', 'OBC', 'SC', 'ST'].map(c => `<option value="${c}" ${user.category===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Gender</label>
+            <select name="gender" class="form-input">
+              ${['Female', 'Male', 'Other', 'Not specified'].map(g => `<option value="${g}" ${user.gender===g?'selected':''}>${g}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Annual Family Income (₹)</label>
+            <input type="number" name="annualIncome" value="${user.annualIncome || 0}" min="0" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">CGPA (out of 10)</label>
+            <input type="number" name="cgpa" value="${user.cgpa || 0}" min="0" max="10" step="0.01" required class="form-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Attendance (%)</label>
+            <input type="number" name="attendance" value="${user.attendance || 0}" min="0" max="100" required class="form-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold sp-text-secondary mb-1">Achievements (comma separated)</label>
+          <input type="text" name="achievements" value="${(user.achievements || []).join(', ')}" placeholder="e.g. Science Olympiad, NSS Volunteer" class="form-input" />
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="btn-primary flex-1 py-2.5 text-sm font-bold">Save Profile Changes</button>
+          <button type="button" onclick="toggleEditProfile()" class="btn-outline px-4 py-2.5 text-sm">Cancel</button>
+        </div>
+      </form>
+    ` : `
+      <div class="sp-card p-5 mb-4">
+        <div class="flex items-center gap-4 mb-4">
+          <div class="w-16 h-16 bg-navy-800 dark:bg-amber-500 rounded-full flex items-center justify-center text-white dark:text-navy-950 font-bold text-xl">${user.avatar}</div>
+          <div>
+            <h2 class="text-xl font-extrabold sp-text-primary">${user.name}</h2>
+            <div class="text-sm sp-text-muted">${user.email}</div>
+            <div class="mt-1">${utils.categoryBadge(user.category)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          ${[
+            { label: 'Course', value: user.course || 'Not set' },
+            { label: 'Year', value: `Year ${user.year || 1}` },
+            { label: 'College', value: user.college || 'Not set' },
+            { label: 'State', value: user.state || 'Not set' },
+            { label: 'CGPA', value: user.cgpa ?? 'N/A' },
+            { label: 'Attendance', value: `${user.attendance ?? 0}%` },
+            { label: 'Annual Income', value: `₹${(user.annualIncome||0).toLocaleString('en-IN')}` },
+            { label: 'Gender', value: user.gender || 'Not specified' }
+          ].map(f => `
+            <div class="sp-card-muted p-2.5">
+              <div class="text-[11px] sp-text-muted font-semibold mb-0.5">${f.label}</div>
+              <div class="font-bold sp-text-primary text-xs sm:text-sm">${f.value}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${user.achievements && user.achievements.length > 0 ? `
+          <div class="mt-3 sp-card-muted p-3">
+            <div class="text-[11px] sp-text-muted font-semibold mb-1">Achievements</div>
+            ${user.achievements.map(a => `<div class="text-xs sm:text-sm sp-text-primary flex items-start gap-1.5"><span class="text-saffron-500">${icons.star}</span>${a}</div>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `}
 
     <!-- Consent preferences -->
     <div class="sp-card p-4 mb-4">
       <h3 class="font-bold sp-text-primary mb-2.5 flex items-center gap-2 text-sm">${icons.shield} Consent & Sharing Preferences</h3>
       <div class="space-y-2.5 text-xs sm:text-sm">
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" checked class="accent-amber-600 w-4 h-4" />
+          <input type="checkbox" ${consentFaculty ? 'checked' : ''} onchange="toggleConsentPref('consentFaculty', this.checked)" class="accent-amber-600 w-4 h-4" />
           <span class="sp-text-secondary">Allow college scholarship coordinator to view academic details for scholarships I apply to</span>
         </label>
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" checked class="accent-amber-600 w-4 h-4" />
+          <input type="checkbox" ${consentDocs ? 'checked' : ''} onchange="toggleConsentPref('consentDocs', this.checked)" class="accent-amber-600 w-4 h-4" />
           <span class="sp-text-secondary">Allow sharing simulated document status for verification</span>
         </label>
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" class="accent-amber-600 w-4 h-4" />
+          <input type="checkbox" ${consentReminders ? 'checked' : ''} onchange="toggleConsentPref('consentReminders', this.checked)" class="accent-amber-600 w-4 h-4" />
           <span class="sp-text-secondary">Receive deadline reminder notifications (opt-in)</span>
         </label>
       </div>
     </div>
 
     <div class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800/60 rounded-xl p-3 text-xs text-saffron-700 dark:text-amber-300">
-      <strong>⚠️ Demo data:</strong> All profile details are sample content for testing.
+      <strong>⚠️ Demo data:</strong> Profile updates are stored in your browser for this prototype session.
     </div>
   </div>`;
 }

@@ -71,18 +71,81 @@ window.AppState = {
   pageParams: {},
   dashboardQuery: '',
   dashboardChip: 'all',
+  editingProfile: false,
   listeners: [],
+
+  _profileStorageKey(user) {
+    if (!user) return null;
+    const idPart = (user.email || user.id || '').toLowerCase();
+    return idPart ? `scholarpath_profile_${user.role}_${idPart}` : null;
+  },
+
+  applySavedProfileOverrides(user) {
+    if (!user) return user;
+    const key = this._profileStorageKey(user);
+    if (!key) return user;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        return { ...user, ...saved };
+      }
+    } catch (e) {}
+    return user;
+  },
+
+  saveProfileOverride(user) {
+    if (!user) return;
+    const key = this._profileStorageKey(user);
+    if (!key) return;
+    try {
+      const fields = {
+        name: user.name,
+        avatar: user.avatar,
+        course: user.course,
+        year: user.year,
+        college: user.college,
+        state: user.state,
+        category: user.category,
+        gender: user.gender,
+        annualIncome: user.annualIncome,
+        cgpa: user.cgpa,
+        attendance: user.attendance,
+        achievements: user.achievements,
+        department: user.department,
+        designation: user.designation,
+        documents: user.documents,
+        savedSchemes: user.savedSchemes,
+        reminderSchemes: user.reminderSchemes,
+        applications: user.applications,
+        consentFaculty: user.consentFaculty,
+        consentDocs: user.consentDocs,
+        consentReminders: user.consentReminders
+      };
+      localStorage.setItem(key, JSON.stringify(fields));
+    } catch (e) {}
+  },
 
   init() {
     // Check session storage for persisted login
     const saved = sessionStorage.getItem('currentUser');
     if (saved) {
-      try { this.currentUser = JSON.parse(saved); } catch(e) {}
+      try {
+        this.currentUser = this.applySavedProfileOverrides(JSON.parse(saved));
+      } catch(e) {}
     }
   },
 
   login(user) {
-    this.currentUser = { ...user };
+    const merged = this.applySavedProfileOverrides({ ...user });
+    this.currentUser = merged;
+    this.editingProfile = false;
+    // Also sync back into APP_DATA.users so lookups see edited fields
+    if (window.APP_DATA && Array.isArray(APP_DATA.users)) {
+      const idx = APP_DATA.users.findIndex(u => u.id === merged.id);
+      if (idx >= 0) APP_DATA.users[idx] = merged;
+      else APP_DATA.users.push(merged);
+    }
     sessionStorage.setItem('currentUser', JSON.stringify(this.currentUser));
   },
 
@@ -90,6 +153,7 @@ window.AppState = {
     this.currentUser = null;
     this.dashboardQuery = '';
     this.dashboardChip = 'all';
+    this.editingProfile = false;
     sessionStorage.removeItem('currentUser');
     sessionStorage.removeItem('oauth_desired_role');
     if (window.SupabaseService && typeof window.SupabaseService.clearStoredAuthTokens === 'function') {
@@ -101,6 +165,7 @@ window.AppState = {
   navigate(page, params = {}) {
     this.currentPage = page;
     this.pageParams = params;
+    this.editingProfile = false;
     this.render();
     window.scrollTo(0, 0);
   },
@@ -124,6 +189,7 @@ window.AppState = {
       if (fresh) {
         this.currentUser = { ...fresh };
         sessionStorage.setItem('currentUser', JSON.stringify(this.currentUser));
+        this.saveProfileOverride(this.currentUser);
       }
     }
   }
@@ -205,6 +271,7 @@ window.utils = {
   statusBadge(status) {
     const map = {
       preparing: 'bg-navy-50 text-navy-800 border border-navy-200 dark:bg-navy-800 dark:text-navy-100 dark:border-navy-600',
+      applied: 'bg-navy-50 text-navy-800 border border-navy-200 dark:bg-navy-800 dark:text-navy-100 dark:border-navy-600',
       shortlisted: 'bg-saffron-50 text-saffron-700 border border-saffron-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700',
       selected: 'bg-forest-50 text-forest-700 border border-forest-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700',
       declined: 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800',
@@ -221,6 +288,31 @@ window.utils = {
   },
   unreadCount(user) {
     return (user.notifications || []).filter(n => !n.read).length;
+  },
+  computeCollegeScore(user, cs) {
+    const cr = cs?.criteria || {};
+    const cgpaW = Number(cr.cgpa?.weight || 40);
+    const incW = Number(cr.income?.weight || 30);
+    const attW = Number(cr.attendance?.weight || 20);
+    const achW = Number(cr.achievements?.weight || 10);
+
+    const cgpaNum = Math.min(10, Math.max(0, Number(user.cgpa || 0)));
+    const cgpaScore = Math.round((cgpaNum / 10) * cgpaW);
+
+    const incomeNum = Math.max(0, Number(user.annualIncome || 0));
+    const incomeFactor = incomeNum <= 100000 ? 1 : incomeNum >= 800000 ? 0.15 : (1 - ((incomeNum - 100000) / 700000) * 0.85);
+    const incomeScore = Math.round(incomeFactor * incW);
+
+    const attNum = Math.min(100, Math.max(0, Number(user.attendance || 0)));
+    const attendanceScore = Math.round((attNum / 100) * attW);
+
+    const achCount = Array.isArray(user.achievements) ? user.achievements.length : Number(user.achievements || 0);
+    const achFactor = Math.min(1, achCount / 3);
+    const achievementsScore = Math.round(achFactor * achW);
+
+    const scores = { cgpa: cgpaScore, income: incomeScore, attendance: attendanceScore, achievements: achievementsScore };
+    const total = cgpaScore + incomeScore + attendanceScore + achievementsScore;
+    return { scores, total };
   },
   toast(msg, type='success') {
     const t = document.createElement('div');

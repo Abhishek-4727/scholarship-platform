@@ -520,5 +520,32 @@ window.SupabaseService = {
         console.warn("Supabase report insert:", e);
       }
     }
+  },
+
+  // Upsert profile into Supabase profiles table (non-blocking)
+  async saveProfile(user) {
+    if (!this.client || !user) return;
+    try {
+      await this.client.from('profiles').upsert([{
+        id: String(user.id),
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        avatar: user.avatar,
+        course: user.course || null,
+        year: user.year || null,
+        college: user.college || null,
+        annual_income: user.annualIncome || null,
+        category: user.category || null,
+        state: user.state || null,
+        attendance: user.attendance || null,
+        cgpa: user.cgpa || null,
+        gender: user.gender || null,
+        department: user.department || null,
+        designation: user.designation || null
+      }], { onConflict: 'email' });
+    } catch (e) {
+      console.warn("Supabase profile upsert note:", e);
+    }
   }
 };
