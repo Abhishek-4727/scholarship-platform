@@ -241,6 +241,29 @@ function renderFacultyScholarshipSetup(user) {
   </div>`;
 }
 
+function renderDecisionModal(defaultName = '') {
+  return `
+    <!-- Selection / Rejection Decision modal -->
+    <div id="selectionModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-3 pb-3">
+      <div class="sp-card w-full max-w-md p-5 shadow-2xl">
+        <h3 id="decisionModalTitle" class="font-extrabold text-lg sp-text-primary mb-1">Confirm Student Selection</h3>
+        <p class="text-xs sm:text-sm sp-text-muted mb-3" id="selectionStudentName">${utils.escapeHtml(defaultName)}</p>
+        <div id="decisionModalNotice" class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800 rounded-xl p-3 mb-3 text-xs text-saffron-700 dark:text-amber-300">
+          A written reason is required for all final selections and overrides. It will be recorded in the audit trail and sent as an in-app demo notification.
+        </div>
+        <div class="mb-4">
+          <label id="decisionModalLabel" class="block text-xs font-semibold sp-text-secondary mb-1" for="selectionReason">Written reason for selection ✱ Required</label>
+          <textarea id="selectionReason" rows="3" placeholder="e.g. Strong academic performance combined with verified financial need and complete documentation."
+            class="form-input"></textarea>
+        </div>
+        <div class="flex gap-2">
+          <button id="decisionConfirmBtn" onclick="confirmSelection()" class="btn-forest flex-1 py-2.5 font-bold">Confirm Selection</button>
+          <button onclick="closeSelectionModal()" class="btn-outline flex-1 py-2.5">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 // ============================================================
 // FACULTY RANKED APPLICANTS
 // ============================================================
@@ -339,11 +362,15 @@ function renderFacultyApplicants(user, params) {
                 }).join('')}
               </div>
 
-              ${a.reason ? `
-                <div class="mt-3 bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800/60 rounded-xl px-3 py-2 text-xs text-forest-700 dark:text-emerald-200">
-                  <strong>Recorded reason:</strong> ${a.reason}
+              ${a.reason ? (a.status === 'declined' ? `
+                <div class="mt-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl px-3 py-2 text-xs text-red-700 dark:text-red-300">
+                  <strong>Rejection reason:</strong> ${utils.escapeHtml(a.reason)}
                 </div>
-              ` : ''}
+              ` : `
+                <div class="mt-3 bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800/60 rounded-xl px-3 py-2 text-xs text-forest-700 dark:text-emerald-200">
+                  <strong>Recorded reason:</strong> ${utils.escapeHtml(a.reason)}
+                </div>
+              `) : ''}
 
               ${!a.consentGiven ? `
                 <div class="mt-3 bg-saffron-50 dark:bg-amber-950/40 rounded-xl px-3 py-2 text-xs text-saffron-700 dark:text-amber-300">
@@ -357,10 +384,11 @@ function renderFacultyApplicants(user, params) {
                   class="btn-primary text-xs px-3.5 py-2">Review Materials →</button>
                 ${a.status === 'preparing' || a.status === 'applied' || a.status === '' ? `
                   <button onclick="shortlistApplicant('${cs.id}', '${a.studentId}')" class="btn-outline text-xs px-3.5 py-2">Shortlist</button>
+                  <button onclick="showDeclineModal('${cs.id}', '${a.studentId}')" class="btn-outline text-xs px-3.5 py-2 text-red-600 dark:text-red-400">Decline</button>
                 ` : ''}
                 ${a.status === 'shortlisted' ? `
-                  <button onclick="showSelectionModal('${cs.id}', '${a.studentId}', '${a.name}')" class="btn-forest text-xs px-3.5 py-2">Select Student</button>
-                  <button onclick="declineApplicant('${cs.id}', '${a.studentId}')" class="btn-outline text-xs px-3.5 py-2 text-red-600 dark:text-red-400">Decline</button>
+                  <button onclick="showSelectionModal('${cs.id}', '${a.studentId}')" class="btn-forest text-xs px-3.5 py-2">Select Student</button>
+                  <button onclick="showDeclineModal('${cs.id}', '${a.studentId}')" class="btn-outline text-xs px-3.5 py-2 text-red-600 dark:text-red-400">Decline</button>
                 ` : ''}
               </div>
             </div>
@@ -369,25 +397,7 @@ function renderFacultyApplicants(user, params) {
       }).join('')}
     </div>
 
-    <!-- Selection modal -->
-    <div id="selectionModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-3 pb-3">
-      <div class="sp-card w-full max-w-md p-5 shadow-2xl">
-        <h3 class="font-extrabold text-lg sp-text-primary mb-1">Confirm Student Selection</h3>
-        <p class="text-xs sm:text-sm sp-text-muted mb-3" id="selectionStudentName"></p>
-        <div class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800 rounded-xl p-3 mb-3 text-xs text-saffron-700 dark:text-amber-300">
-          A written reason is required for all final selections and overrides. It will be recorded in the audit trail and sent as an in-app demo notification.
-        </div>
-        <div class="mb-4">
-          <label class="block text-xs font-semibold sp-text-secondary mb-1">Written reason for selection ✱ Required</label>
-          <textarea id="selectionReason" rows="3" placeholder="e.g. Strong academic performance combined with verified financial need and complete documentation."
-            class="form-input"></textarea>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="confirmSelection()" class="btn-forest flex-1 py-2.5 font-bold">Confirm Selection</button>
-          <button onclick="closeSelectionModal()" class="btn-outline flex-1 py-2.5">Cancel</button>
-        </div>
-      </div>
-    </div>
+    ${renderDecisionModal()}
   </div>`;
 }
 
@@ -496,40 +506,29 @@ function renderApplicantReview(user, params) {
     <div class="sp-card p-4">
       <h3 class="font-bold sp-text-primary mb-3 text-sm">Selection Actions</h3>
       <div class="space-y-2">
-        ${applicant.status === 'preparing' || applicant.status === 'applied' ? `
+        ${applicant.status === 'preparing' || applicant.status === 'applied' || !applicant.status ? `
           <button onclick="shortlistApplicant('${cs.id}', '${student.id}'); AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="w-full btn-primary py-2.5 text-sm">Shortlist Applicant</button>
+          <button onclick="showDeclineModal('${cs.id}', '${student.id}')" class="w-full btn-outline py-2.5 text-sm text-red-600 dark:text-red-400">Decline Applicant (requires written reason)</button>
         ` : ''}
         ${applicant.status === 'shortlisted' ? `
-          <button onclick="showSelectionModal('${cs.id}', '${student.id}', '${student.name}')" class="w-full btn-forest py-2.5 text-sm font-bold">Select Student (requires written reason)</button>
-          <button onclick="declineApplicant('${cs.id}', '${student.id}'); AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="w-full btn-outline py-2.5 text-sm text-red-600 dark:text-red-400">Decline Applicant</button>
+          <button onclick="showSelectionModal('${cs.id}', '${student.id}')" class="w-full btn-forest py-2.5 text-sm font-bold">Select Student (requires written reason)</button>
+          <button onclick="showDeclineModal('${cs.id}', '${student.id}')" class="w-full btn-outline py-2.5 text-sm text-red-600 dark:text-red-400">Decline Applicant (requires written reason)</button>
         ` : ''}
         ${applicant.status === 'selected' ? `
           <div class="bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800 rounded-xl p-3 text-xs sm:text-sm text-forest-700 dark:text-emerald-200">
-            ✅ Selected. <strong>Reason:</strong> ${applicant.reason || 'No reason recorded.'}
+            ✅ Selected. <strong>Reason:</strong> ${utils.escapeHtml(applicant.reason || 'No reason recorded.')}
+          </div>
+        ` : ''}
+        ${applicant.status === 'declined' ? `
+          <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-3 text-xs sm:text-sm text-red-700 dark:text-red-300">
+            ✕ Application declined. <strong>Rejection reason:</strong> ${utils.escapeHtml(applicant.reason || 'No reason recorded.')}
           </div>
         ` : ''}
         <button onclick="AppState.navigate('faculty-applicants', {id:'${cs.id}'})" class="w-full btn-outline py-2.5 text-sm">← Back to Ranked List</button>
       </div>
     </div>
 
-    <!-- Selection modal -->
-    <div id="selectionModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-3 pb-3">
-      <div class="sp-card w-full max-w-md p-5 shadow-2xl">
-        <h3 class="font-extrabold text-lg sp-text-primary mb-1">Confirm Selection</h3>
-        <p class="text-xs sm:text-sm sp-text-muted mb-3" id="selectionStudentName">${student.name}</p>
-        <div class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800 rounded-xl p-3 mb-3 text-xs text-saffron-700 dark:text-amber-300">
-          A written reason is required and logged in the audit trail.
-        </div>
-        <div class="mb-4">
-          <label class="block text-xs font-semibold sp-text-secondary mb-1">Written reason ✱</label>
-          <textarea id="selectionReason" rows="3" placeholder="Explain the selection decision..." class="form-input"></textarea>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="confirmSelection()" class="btn-forest flex-1 py-2.5 font-bold">Confirm</button>
-          <button onclick="closeSelectionModal()" class="btn-outline flex-1 py-2.5">Cancel</button>
-        </div>
-      </div>
-    </div>
+    ${renderDecisionModal(student.name)}
   </div>`;
 }
 

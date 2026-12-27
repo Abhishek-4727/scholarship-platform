@@ -78,7 +78,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Custom styles -->
-  <link rel="stylesheet" href="css/style.css?v=20261208" />
+  <link rel="stylesheet" href="css/style.css?v=20261227" />
 
   <!-- PWA manifest hint -->
   <meta name="mobile-web-app-capable" content="yes" />
@@ -95,33 +95,46 @@
         <div class="w-12 h-12 bg-navy-800 dark:bg-amber-500 rounded-xl flex items-center justify-center mx-auto mb-4 animate-pulse shadow-md">
           <span class="text-white dark:text-navy-950 font-extrabold text-lg">S²</span>
         </div>
+
+  <!-- SATHI ASSISTANT ROOT (persists across #app renders) -->
+  <div id="sathi-root"></div>
         <div class="text-sm font-medium sp-text-secondary">Loading ScholarPath…</div>
       </div>
+
+  <!-- SATHI ASSISTANT ROOT (persists across #app renders) -->
+  <div id="sathi-root"></div>
     </div>
+
+  <!-- SATHI ASSISTANT ROOT (persists across #app renders) -->
+  <div id="sathi-root"></div>
   </div>
+
+  <!-- SATHI ASSISTANT ROOT (persists across #app renders) -->
+  <div id="sathi-root"></div>
 
   <!-- =========================================================
        SCRIPTS — load in dependency order
        ========================================================= -->
 
   <!-- 1. Demo data & State catalog -->
-  <script src="js/data.js?v=20261208b"></script>
+  <script src="js/data.js?v=20261227"></script>
 
   <!-- 2. Core utilities, theme manager, state, router, icons -->
-  <script src="js/core.js?v=20261208b"></script>
+  <script src="js/core.js?v=20261227"></script>
 
   <!-- 3. Supabase client & Google OAuth Service -->
-  <script src="js/supabase.js?v=20261208b"></script>
+  <script src="js/supabase.js?v=20261227"></script>
 
   <!-- 4. Page renderers -->
-  <script src="js/pages-public.js?v=20261208b"></script>
-  <script src="js/shell.js?v=20261208b"></script>
-  <script src="js/pages-student.js?v=20261208b"></script>
-  <script src="js/pages-faculty.js?v=20261208b"></script>
-  <script src="js/pages-admin.js?v=20261208b"></script>
+  <script src="js/pages-public.js?v=20261227"></script>
+  <script src="js/shell.js?v=20261227"></script>
+  <script src="js/pages-student.js?v=20261227"></script>
+  <script src="js/pages-faculty.js?v=20261227"></script>
+  <script src="js/pages-admin.js?v=20261227"></script>
 
-  <!-- 5. Event handlers -->
-  <script src="js/handlers.js?v=20261208b"></script>
+  <!-- 5. Event handlers & Sathi Assistant -->
+  <script src="js/handlers.js?v=20261227"></script>
+  <script src="js/sathi.js?v=20261227"></script>
 
   <!-- 6. Boot -->
   <script>
@@ -133,6 +146,9 @@
 
     // Initialise state (restore session if any)
     AppState.init();
+
+    // Initialise Sathi assistant
+    if (window.SathiBot) SathiBot.init();
 
     // Route based on current user or show landing
     if (AppState.currentUser) {
@@ -156,6 +172,9 @@
         const googleModal = document.getElementById('googleAuthModal');
         if (googleModal) {
           googleModal.remove();
+        }
+        if (window.SathiBot && SathiBot.isOpen) {
+          SathiBot.close();
         }
       }
     });

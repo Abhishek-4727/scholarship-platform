@@ -234,6 +234,7 @@ function markAllRead() {
 // ============================================================
 let _selectionCsId = null;
 let _selectionStudentId = null;
+let _decisionMode = 'select'; // 'select' | 'decline'
 
 function shortlistApplicant(csId, studentId) {
   const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
@@ -266,29 +267,81 @@ function shortlistApplicant(csId, studentId) {
   AppState.render();
 }
 
-function showSelectionModal(csId, studentId, studentName) {
+function showDecisionModal(csId, studentId, studentName, mode = 'select') {
   _selectionCsId = csId;
   _selectionStudentId = studentId;
-  
+  _decisionMode = mode === 'decline' ? 'decline' : 'select';
+
+  const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
+  const applicant = cs?.applicants.find(a => a.studentId === studentId);
+  const resolvedName = studentName || applicant?.name || 'Applicant';
+
   const modal = document.getElementById('selectionModal');
+  const titleEl = document.getElementById('decisionModalTitle');
   const nameEl = document.getElementById('selectionStudentName');
+  const noticeEl = document.getElementById('decisionModalNotice');
+  const labelEl = document.getElementById('decisionModalLabel');
+  const reasonEl = document.getElementById('selectionReason');
+  const confirmBtn = document.getElementById('decisionConfirmBtn');
+
   if (modal) {
+    const isDecline = _decisionMode === 'decline';
+    if (titleEl) titleEl.textContent = isDecline ? 'Decline Application' : 'Confirm Student Selection';
+    if (nameEl) nameEl.textContent = `${isDecline ? 'Declining' : 'Selecting'}: ${resolvedName}`;
+    if (noticeEl) {
+      noticeEl.className = isDecline
+        ? 'bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-3 mb-3 text-xs text-red-700 dark:text-red-300'
+        : 'bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800 rounded-xl p-3 mb-3 text-xs text-saffron-700 dark:text-amber-300';
+      noticeEl.textContent = isDecline
+        ? 'A written reason is required when rejecting an application so decisions stay fair and transparent. It will be recorded in the audit trail and sent to the student.'
+        : 'A written reason is required for all final selections and overrides. It will be recorded in the audit trail and sent as an in-app demo notification.';
+    }
+    if (labelEl) {
+      labelEl.textContent = isDecline
+        ? 'Written reason for rejection ✱ Required'
+        : 'Written reason for selection ✱ Required';
+    }
+    if (reasonEl) {
+      reasonEl.value = '';
+      reasonEl.placeholder = isDecline
+        ? 'e.g. Family income exceeds the ₹3,00,000 eligibility cap or required income proof was missing.'
+        : 'e.g. Strong academic performance combined with verified financial need and complete documentation.';
+    }
+    if (confirmBtn) {
+      confirmBtn.textContent = isDecline ? 'Confirm Rejection' : 'Confirm Selection';
+      confirmBtn.className = isDecline
+        ? 'flex-1 py-2.5 px-4 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white transition-colors cursor-pointer'
+        : 'btn-forest flex-1 py-2.5 font-bold';
+    }
+
     modal.classList.remove('hidden');
-    if (nameEl) nameEl.textContent = `Selecting: ${studentName}`;
+    if (reasonEl) setTimeout(() => reasonEl.focus(), 40);
   }
+}
+
+function showSelectionModal(csId, studentId, studentName) {
+  showDecisionModal(csId, studentId, studentName, 'select');
+}
+
+function showDeclineModal(csId, studentId, studentName) {
+  showDecisionModal(csId, studentId, studentName, 'decline');
 }
 
 function closeSelectionModal() {
   const modal = document.getElementById('selectionModal');
   if (modal) modal.classList.add('hidden');
+  const reasonEl = document.getElementById('selectionReason');
+  if (reasonEl) reasonEl.value = '';
   _selectionCsId = null;
   _selectionStudentId = null;
+  _decisionMode = 'select';
 }
 
 function confirmSelection() {
   const reason = document.getElementById('selectionReason')?.value?.trim();
+  const isDecline = _decisionMode === 'decline';
   if (!reason) {
-    utils.toast('A written reason is required for selection.', 'error');
+    utils.toast(`A written reason is required for ${isDecline ? 'rejection' : 'selection'}.`, 'error');
     return;
   }
   if (reason.length < 20) {
@@ -300,68 +353,57 @@ function confirmSelection() {
   const applicant = cs?.applicants.find(a => a.studentId === _selectionStudentId);
   if (!cs || !applicant) return;
 
-  applicant.status = 'selected';
+  const today = new Date().toISOString().split('T')[0];
+  applicant.status = isDecline ? 'declined' : 'selected';
   applicant.reason = reason;
 
   cs.auditTrail.push({
-    action: 'Applicant Selected',
+    action: isDecline ? 'Applicant Declined' : 'Applicant Selected',
     by: AppState.currentUser.name,
-    date: new Date().toISOString().split('T')[0],
-    detail: `${applicant.name} selected. Reason: ${reason}`
+    date: today,
+    detail: `${applicant.name} ${isDecline ? 'declined' : 'selected'}. Reason: ${reason}`
   });
 
-  // Notify student
+  // Notify student & sync application status
   const student = APP_DATA.getUserById(_selectionStudentId);
   if (student) {
     if (!student.notifications) student.notifications = [];
-    student.notifications.push({
+    student.notifications.push(isDecline ? {
+      id: 'n' + Date.now(),
+      type: 'system',
+      title: 'Application outcome — Not selected',
+      message: `Your application for "${cs.name}" was not selected. Rejection reason: ${reason}`,
+      date: today,
+      read: false
+    } : {
       id: 'n' + Date.now(),
       type: 'selection',
       title: 'Congratulations! You have been selected! 🎉',
       message: `You have been selected for "${cs.name}". Selection reason: ${reason}`,
-      date: new Date().toISOString().split('T')[0],
+      date: today,
       read: false
     });
     if (student.applications) {
-      const app = student.applications.find(a => a.schemeId === cs.id.replace('cs', 's'));
-      if (app) app.status = 'selected';
+      const app = student.applications.find(a =>
+        a.collegeScholarshipId === cs.id || a.schemeId === cs.id || a.schemeId === cs.id.replace('cs', 's')
+      );
+      if (app) app.status = isDecline ? 'declined' : 'selected';
     }
   }
 
   APP_DATA.saveCollegeScholarships();
   closeSelectionModal();
-  utils.toast(`${applicant.name} selected! ✓ Reason recorded.`, 'success');
+  utils.toast(
+    isDecline
+      ? `${applicant.name} declined. ✓ Rejection reason recorded.`
+      : `${applicant.name} selected! ✓ Reason recorded.`,
+    isDecline ? 'info' : 'success'
+  );
   AppState.render();
 }
 
-function declineApplicant(csId, studentId) {
-  const cs = APP_DATA.collegeScholarships.find(c => c.id === csId);
-  const applicant = cs?.applicants.find(a => a.studentId === studentId);
-  if (!cs || !applicant) return;
-  
-  applicant.status = 'declined';
-  cs.auditTrail.push({
-    action: 'Applicant Declined',
-    by: AppState.currentUser.name,
-    date: new Date().toISOString().split('T')[0],
-    detail: `${applicant.name} declined.`
-  });
-
-  const student = APP_DATA.getUserById(studentId);
-  if (student) {
-    if (!student.notifications) student.notifications = [];
-    student.notifications.push({
-      id: 'n' + Date.now(),
-      type: 'system',
-      title: 'Application outcome',
-      message: `Your application for "${cs.name}" was not selected at this time. Please contact the scholarship coordinator for more information.`,
-      date: new Date().toISOString().split('T')[0],
-      read: false
-    });
-  }
-  APP_DATA.saveCollegeScholarships();
-  utils.toast(`Application declined. Decision logged in audit trail.`);
-  AppState.render();
+function declineApplicant(csId, studentId, studentName) {
+  showDeclineModal(csId, studentId, studentName);
 }
 
 // ============================================================

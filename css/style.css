@@ -338,8 +338,15 @@ html.dark .text-gray-400 { color: #64748B !important; }
 * { box-sizing: border-box; }
 
 @media print {
-  header, aside, nav.fixed { display: none !important; }
+  header, aside, nav.fixed, #sathi-root { display: none !important; }
   main { width: 100% !important; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+#sathiPanel {
+  animation: fadeIn 0.16s ease-out;
 }
 
 @supports (padding: max(0px)) {

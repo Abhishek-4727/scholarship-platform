@@ -180,6 +180,9 @@ window.AppState = {
     }
     ThemeManager.syncButtons(ThemeManager.get());
     attachHandlers();
+    if (window.SathiBot && typeof window.SathiBot.syncContext === 'function') {
+      window.SathiBot.syncContext();
+    }
   },
 
   refreshUser() {
@@ -233,6 +236,9 @@ window.icons = {
 // UTILITY FUNCTIONS
 // ============================================================
 window.utils = {
+  escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  },
   formatDate(dateStr) {
     if (!dateStr) return 'N/A';
     const d = new Date(dateStr);

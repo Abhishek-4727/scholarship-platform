@@ -1290,11 +1290,15 @@ function renderMyApplications(user) {
               </div>
             `).join('')}
           </div>
-          ${entry.reason ? `
-            <div class="bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800 rounded-xl p-2.5 text-xs text-forest-700 dark:text-emerald-200 mb-3">
-              <strong>Faculty decision reason:</strong> ${entry.reason}
+          ${entry.reason ? (entry.status === 'declined' ? `
+            <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-2.5 text-xs text-red-700 dark:text-red-300 mb-3">
+              <strong>Rejection reason:</strong> ${utils.escapeHtml(entry.reason)}
             </div>
-          ` : ''}
+          ` : `
+            <div class="bg-forest-50 dark:bg-emerald-950/40 border border-forest-200 dark:border-emerald-800 rounded-xl p-2.5 text-xs text-forest-700 dark:text-emerald-200 mb-3">
+              <strong>Faculty decision reason:</strong> ${utils.escapeHtml(entry.reason)}
+            </div>
+          `) : ''}
           <button onclick="AppState.navigate('college-apply', {id:'${cs.id}'})" class="btn-outline text-xs px-3 py-1.5">View Application Details</button>
         </div>`;
       }).join('')}
