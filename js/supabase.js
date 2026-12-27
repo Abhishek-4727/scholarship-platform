@@ -460,11 +460,15 @@ window.SupabaseService = {
           state: s.state,
           deadline: s.deadline,
           amount: s.amount,
+          incomeLimit: s.income_limit || s.incomeLimit || null,
           eligibility: Array.isArray(s.eligibility) ? s.eligibility : [],
           documents: Array.isArray(s.documents) ? s.documents : [],
           officialLink: s.official_link || s.officialLink,
           source: s.source,
+          sourceUrl: s.source_url || s.official_link || s.officialLink,
+          isVerified: s.is_verified !== false,
           lastChecked: s.last_checked || s.lastChecked,
+          updatedAt: s.updated_at || s.last_checked || null,
           tags: Array.isArray(s.tags) ? s.tags : []
         }));
       }
@@ -542,10 +546,65 @@ window.SupabaseService = {
         cgpa: user.cgpa || null,
         gender: user.gender || null,
         department: user.department || null,
-        designation: user.designation || null
+        designation: user.designation || null,
+        ai_chat_consent: !!user.aiChatConsent
       }], { onConflict: 'email' });
     } catch (e) {
       console.warn("Supabase profile upsert note:", e);
+    }
+  },
+
+  async getAccessToken() {
+    if (!this.client) return null;
+    try {
+      const { data } = await this.client.auth.getSession();
+      return data?.session?.access_token || null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async saveScheme(scheme) {
+    if (!this.client || !scheme) return { ok: false, error: 'Supabase client unavailable' };
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const payload = {
+        id: scheme.id,
+        name: scheme.name,
+        short_summary: scheme.shortSummary,
+        type: scheme.type || 'Government',
+        category: Array.isArray(scheme.category) ? scheme.category : ['All'],
+        education_level: Array.isArray(scheme.educationLevel) ? scheme.educationLevel : ['Undergraduate'],
+        state: scheme.state || 'All India',
+        deadline: scheme.deadline || null,
+        amount: scheme.amount || '',
+        income_limit: scheme.incomeLimit ? Number(scheme.incomeLimit) : null,
+        eligibility: Array.isArray(scheme.eligibility) ? scheme.eligibility : [],
+        documents: Array.isArray(scheme.documents) ? scheme.documents : [],
+        official_link: scheme.officialLink,
+        source: scheme.source,
+        source_url: scheme.sourceUrl || scheme.officialLink,
+        is_verified: scheme.isVerified !== false,
+        last_checked: scheme.lastChecked || today,
+        updated_at: new Date().toISOString(),
+        tags: Array.isArray(scheme.tags) ? scheme.tags : []
+      };
+      const { error } = await this.client.from('schemes').upsert([payload], { onConflict: 'id' });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  },
+
+  async deleteScheme(schemeId) {
+    if (!this.client || !schemeId) return { ok: false, error: 'Supabase client unavailable' };
+    try {
+      const { error } = await this.client.from('schemes').delete().eq('id', schemeId);
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 };

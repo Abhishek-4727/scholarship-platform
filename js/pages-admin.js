@@ -97,13 +97,16 @@ function renderAdminSchemes(user) {
     <div class="mb-5 flex items-center justify-between flex-wrap gap-2">
       <div>
         <h1 class="text-2xl font-extrabold sp-text-primary">Scheme Management</h1>
-        <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Verify official links, source labels, and last-checked dates</p>
+        <p class="text-xs sm:text-sm sp-text-muted mt-0.5">Verify official links, source labels, deadlines, and sync changes with Supabase</p>
       </div>
-      <button onclick="utils.toast('Add scheme — demo feature', 'info')" class="btn-primary text-xs sm:text-sm px-4 py-2">+ Add Scheme</button>
+      <div class="flex items-center gap-2">
+        <button onclick="syncAdminSchemesFromSupabase()" class="btn-outline text-xs sm:text-sm px-3 py-2">↻ Sync Supabase</button>
+        <button onclick="showAdminSchemeModal()" class="btn-primary text-xs sm:text-sm px-4 py-2">+ Add Scheme</button>
+      </div>
     </div>
 
     <div class="bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-800/60 rounded-xl p-3 mb-4 text-xs text-saffron-700 dark:text-amber-300">
-      ⚠️ All schemes below are <strong>sample demo data</strong> for prototype testing.
+      ⚠️ Prototype schemes below can be edited for demonstration and synced to Supabase (<code class="font-mono">public.schemes</code>) when your admin RLS policy & table are active.
     </div>
 
     <div class="sp-card overflow-hidden">
@@ -114,25 +117,82 @@ function renderAdminSchemes(user) {
               <div class="flex items-center gap-1.5 flex-wrap mb-1">
                 ${utils.deadlineBadge(s.deadline)}
                 ${utils.categoryBadge(s.category)}
-                <span class="text-[11px] sp-text-muted bg-warm-100 dark:bg-navy-800 px-2 py-0.5 rounded-full">${s.state}</span>
+                <span class="text-[11px] sp-text-muted bg-warm-100 dark:bg-navy-800 px-2 py-0.5 rounded-full">${utils.escapeHtml(s.state)}</span>
+                ${s.isVerified === false ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800">Needs Verification</span>` : ''}
               </div>
-              <div class="font-bold text-sm sp-text-primary">${s.name}</div>
-              <div class="text-xs sp-text-muted mt-0.5">Source: ${s.source} · Last checked: ${utils.formatDate(s.lastChecked)}</div>
+              <div class="font-bold text-sm sp-text-primary">${utils.escapeHtml(s.name)}</div>
+              <div class="text-xs sp-text-muted mt-0.5">Source: ${utils.escapeHtml(s.source)} · Last checked: ${utils.formatDate(s.lastChecked)} · Amount: ${utils.escapeHtml(s.amount || '')}</div>
               <div class="text-xs sp-text-muted mt-0.5">Deadline: ${utils.formatDate(s.deadline)} · ${utils.daysLabel(s.deadline)}</div>
             </div>
             <div class="flex flex-col gap-1 flex-shrink-0 text-right">
-              <button onclick="utils.toast('Edit scheme — demo', 'info')" class="text-xs font-semibold text-navy-800 dark:text-amber-400 hover:underline">Edit</button>
-              <button onclick="utils.toast('Last-checked date updated — demo', 'success')" class="text-xs font-semibold text-forest-600 dark:text-emerald-400 hover:underline">Mark Verified</button>
-              <button onclick="utils.toast('Remove scheme — demo', 'error')" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">Remove</button>
+              <button onclick="showAdminSchemeModal('${s.id}')" class="text-xs font-semibold text-navy-800 dark:text-amber-400 hover:underline cursor-pointer">Edit</button>
+              <button onclick="markAdminSchemeVerified('${s.id}')" class="text-xs font-semibold text-forest-600 dark:text-emerald-400 hover:underline cursor-pointer">Mark Verified</button>
+              <button onclick="deleteAdminScheme('${s.id}')" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer">Remove</button>
             </div>
           </div>
           <div class="mt-2">
-            <a href="${s.officialLink}" target="_blank" rel="noopener noreferrer" class="text-xs text-saffron-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1">
-              ${s.officialLink} ${icons.external}
+            <a href="${utils.escapeHtml(s.officialLink)}" target="_blank" rel="noopener noreferrer" class="text-xs text-saffron-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1">
+              ${utils.escapeHtml(s.officialLink)} ${icons.external}
             </a>
           </div>
         </div>
       `).join('')}
+    </div>
+
+    <!-- Admin Scheme Editor Modal -->
+    <div id="adminSchemeModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-3 pb-3">
+      <div class="sp-card w-full max-w-lg p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+        <h3 id="adminSchemeModalTitle" class="font-extrabold text-lg sp-text-primary mb-1">Edit Scheme</h3>
+        <p class="text-xs sp-text-muted mb-3">Updates local directory and syncs to Supabase <code class="font-mono">schemes</code> table when permitted.</p>
+        <form id="adminSchemeForm" onsubmit="saveAdminScheme(event)" class="space-y-3">
+          <input type="hidden" id="adminSchemeId" name="id" />
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Scheme Name ✱</label>
+            <input id="adminSchemeName" name="name" required class="form-input" placeholder="e.g. Karnataka SSP Post-Matric Scholarship" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold sp-text-secondary mb-1">Plain-language Summary ✱</label>
+            <textarea id="adminSchemeSummary" name="shortSummary" rows="2" required class="form-input"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">State / Coverage</label>
+              <select id="adminSchemeState" name="state" class="form-input">
+                <option value="All India">All India</option>
+                ${APP_DATA.allStates.map(st => `<option value="${st}">${st}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">Deadline</label>
+              <input id="adminSchemeDeadline" name="deadline" type="date" class="form-input" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">Benefit / Amount</label>
+              <input id="adminSchemeAmount" name="amount" class="form-input" placeholder="e.g. ₹25,000 per year" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">Annual Income Limit (₹)</label>
+              <input id="adminSchemeIncomeLimit" name="incomeLimit" type="number" min="0" class="form-input" placeholder="e.g. 250000" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">Official Source Label</label>
+              <input id="adminSchemeSource" name="source" class="form-input" placeholder="e.g. SSP Karnataka Portal" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold sp-text-secondary mb-1">Official Application URL ✱</label>
+              <input id="adminSchemeLink" name="officialLink" type="url" required class="form-input" placeholder="https://ssp.postmatric.karnataka.gov.in" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="btn-forest flex-1 py-2.5 font-bold text-sm">Save & Sync</button>
+            <button type="button" onclick="closeAdminSchemeModal()" class="btn-outline flex-1 py-2.5 text-sm">Cancel</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>`;
 }

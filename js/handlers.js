@@ -655,3 +655,122 @@ function submitFeedback(e) {
   // Show success message
   setTimeout(() => AppState.navigate(AppState.currentUser.role === 'student' ? 'student-dashboard' : AppState.currentUser.role === 'faculty' ? 'faculty-dashboard' : 'admin-dashboard'), 1500);
 }
+
+// ============================================================
+// ADMIN SCHEME MANAGEMENT (Local + Supabase Sync)
+// ============================================================
+function showAdminSchemeModal(schemeId) {
+  const modal = document.getElementById('adminSchemeModal');
+  if (!modal) return;
+  const scheme = schemeId ? APP_DATA.getSchemeById(schemeId) : null;
+  document.getElementById('adminSchemeModalTitle').textContent = scheme ? 'Edit Scholarship Scheme' : 'Add New Scholarship Scheme';
+  document.getElementById('adminSchemeId').value = scheme ? scheme.id : '';
+  document.getElementById('adminSchemeName').value = scheme ? scheme.name : '';
+  document.getElementById('adminSchemeSummary').value = scheme ? scheme.shortSummary : '';
+  document.getElementById('adminSchemeState').value = scheme ? scheme.state : 'All India';
+  document.getElementById('adminSchemeDeadline').value = scheme && scheme.deadline ? scheme.deadline : '2027-02-28';
+  document.getElementById('adminSchemeAmount').value = scheme ? (scheme.amount || '') : '';
+  document.getElementById('adminSchemeIncomeLimit').value = scheme && scheme.incomeLimit ? scheme.incomeLimit : '';
+  document.getElementById('adminSchemeSource').value = scheme ? (scheme.source || '') : '';
+  document.getElementById('adminSchemeLink').value = scheme ? (scheme.officialLink || '') : '';
+  modal.classList.remove('hidden');
+}
+
+function closeAdminSchemeModal() {
+  const modal = document.getElementById('adminSchemeModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function saveAdminScheme(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const existingId = (fd.get('id') || '').trim();
+  const today = new Date().toISOString().split('T')[0];
+
+  let scheme = existingId ? APP_DATA.getSchemeById(existingId) : null;
+  if (scheme) {
+    scheme.name = (fd.get('name') || '').trim();
+    scheme.shortSummary = (fd.get('shortSummary') || '').trim();
+    scheme.state = (fd.get('state') || 'All India').trim();
+    scheme.deadline = (fd.get('deadline') || '').trim() || scheme.deadline;
+    scheme.amount = (fd.get('amount') || '').trim();
+    const incVal = fd.get('incomeLimit');
+    scheme.incomeLimit = incVal ? Number(incVal) : scheme.incomeLimit;
+    scheme.source = (fd.get('source') || '').trim() || scheme.source;
+    scheme.officialLink = (fd.get('officialLink') || '').trim();
+    scheme.sourceUrl = scheme.officialLink;
+    scheme.lastChecked = today;
+    scheme.isVerified = true;
+  } else {
+    scheme = {
+      id: 's_' + Date.now(),
+      name: (fd.get('name') || '').trim(),
+      shortSummary: (fd.get('shortSummary') || '').trim(),
+      type: (fd.get('state') || 'All India') === 'All India' ? 'Central Government' : 'State Government',
+      category: ['All'],
+      educationLevel: ['Undergraduate'],
+      state: (fd.get('state') || 'All India').trim(),
+      deadline: (fd.get('deadline') || '').trim() || '2027-02-28',
+      amount: (fd.get('amount') || '').trim() || 'See official portal',
+      incomeLimit: fd.get('incomeLimit') ? Number(fd.get('incomeLimit')) : 800000,
+      eligibility: ['Check official scheme guidelines on portal'],
+      documents: [{ name: 'Aadhaar / ID Proof', required: true, purpose: 'Identity verification', key: 'photo' }],
+      officialLink: (fd.get('officialLink') || '').trim(),
+      source: (fd.get('source') || '').trim() || 'Official Scholarship Portal',
+      sourceUrl: (fd.get('officialLink') || '').trim(),
+      isVerified: true,
+      lastChecked: today,
+      tags: ['Admin Added']
+    };
+    APP_DATA.schemes.unshift(scheme);
+  }
+
+  closeAdminSchemeModal();
+  if (window.SupabaseService && typeof window.SupabaseService.saveScheme === 'function') {
+    const res = await window.SupabaseService.saveScheme(scheme);
+    if (res.ok) {
+      utils.toast(`"${scheme.name}" saved & synced to Supabase! ✓`, 'success');
+    } else {
+      utils.toast(`Updated locally. Supabase sync note: ${res.error}`, 'info');
+    }
+  } else {
+    utils.toast(`"${scheme.name}" updated! ✓`, 'success');
+  }
+  AppState.render();
+}
+
+async function markAdminSchemeVerified(schemeId) {
+  const scheme = APP_DATA.getSchemeById(schemeId);
+  if (!scheme) return;
+  scheme.lastChecked = new Date().toISOString().split('T')[0];
+  scheme.isVerified = true;
+  if (window.SupabaseService && typeof window.SupabaseService.saveScheme === 'function') {
+    const res = await window.SupabaseService.saveScheme(scheme);
+    utils.toast(res.ok ? 'Verified & synced to Supabase ✓' : `Marked verified locally (${res.error})`, res.ok ? 'success' : 'info');
+  } else {
+    utils.toast('Last-checked date updated ✓', 'success');
+  }
+  AppState.render();
+}
+
+async function deleteAdminScheme(schemeId) {
+  const idx = APP_DATA.schemes.findIndex(s => s.id === schemeId);
+  if (idx < 0) return;
+  const removed = APP_DATA.schemes[idx];
+  APP_DATA.schemes.splice(idx, 1);
+  if (window.SupabaseService && typeof window.SupabaseService.deleteScheme === 'function') {
+    const res = await window.SupabaseService.deleteScheme(schemeId);
+    utils.toast(res.ok ? `Removed "${removed.name}" from Supabase` : `Removed locally (${res.error})`, 'info');
+  } else {
+    utils.toast(`Removed "${removed.name}"`, 'info');
+  }
+  AppState.render();
+}
+
+async function syncAdminSchemesFromSupabase() {
+  if (!window.SupabaseService) return;
+  utils.toast('Fetching latest schemes from Supabase...', 'info');
+  await window.SupabaseService.syncDatabase();
+  AppState.render();
+  utils.toast(`Synced ${APP_DATA.schemes.length} schemes.`, 'success');
+}

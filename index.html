@@ -78,7 +78,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Custom styles -->
-  <link rel="stylesheet" href="css/style.css?v=20261227" />
+  <link rel="stylesheet" href="css/style.css?v=20261227b" />
 
   <!-- PWA manifest hint -->
   <meta name="mobile-web-app-capable" content="yes" />
@@ -117,24 +117,24 @@
        ========================================================= -->
 
   <!-- 1. Demo data & State catalog -->
-  <script src="js/data.js?v=20261227"></script>
+  <script src="js/data.js?v=20261227b"></script>
 
   <!-- 2. Core utilities, theme manager, state, router, icons -->
-  <script src="js/core.js?v=20261227"></script>
+  <script src="js/core.js?v=20261227b"></script>
 
   <!-- 3. Supabase client & Google OAuth Service -->
-  <script src="js/supabase.js?v=20261227"></script>
+  <script src="js/supabase.js?v=20261227b"></script>
 
   <!-- 4. Page renderers -->
-  <script src="js/pages-public.js?v=20261227"></script>
-  <script src="js/shell.js?v=20261227"></script>
-  <script src="js/pages-student.js?v=20261227"></script>
-  <script src="js/pages-faculty.js?v=20261227"></script>
-  <script src="js/pages-admin.js?v=20261227"></script>
+  <script src="js/pages-public.js?v=20261227b"></script>
+  <script src="js/shell.js?v=20261227b"></script>
+  <script src="js/pages-student.js?v=20261227b"></script>
+  <script src="js/pages-faculty.js?v=20261227b"></script>
+  <script src="js/pages-admin.js?v=20261227b"></script>
 
   <!-- 5. Event handlers & Sathi Assistant -->
-  <script src="js/handlers.js?v=20261227"></script>
-  <script src="js/sathi.js?v=20261227"></script>
+  <script src="js/handlers.js?v=20261227b"></script>
+  <script src="js/sathi.js?v=20261227b"></script>
 
   <!-- 6. Boot -->
   <script>
@@ -168,6 +168,10 @@
         const selectionModal = document.getElementById('selectionModal');
         if (selectionModal && !selectionModal.classList.contains('hidden')) {
           closeSelectionModal();
+        }
+        const adminSchemeModal = document.getElementById('adminSchemeModal');
+        if (adminSchemeModal && !adminSchemeModal.classList.contains('hidden')) {
+          closeAdminSchemeModal();
         }
         const googleModal = document.getElementById('googleAuthModal');
         if (googleModal) {

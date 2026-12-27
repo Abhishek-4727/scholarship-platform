@@ -794,81 +794,15 @@ function renderEligibilityResult(user, params) {
   const answers = params.answers || {};
   if (!scheme) return `<div class="p-6 text-red-600">Scheme not found.</div>`;
 
-  const checks = [];
+  const evalRes = utils.evaluateSchemeEligibility(answers, scheme);
+  const { checks, matches, checkItems, noMatches, overallState, overallLabel } = evalRes;
 
-  // Category check
-  const catReq = scheme.category || ['All'];
-  if (catReq.includes('All')) {
-    checks.push({ criterion: 'Social category', result: 'match', note: `This scheme is open to all categories. Your category (${answers.category || 'selected'}) is eligible.` });
-  } else if (catReq.includes(answers.category)) {
-    checks.push({ criterion: 'Social category', result: 'match', note: `Your category (${answers.category}) matches the scheme requirements (${catReq.join(', ')}).` });
-  } else {
-    checks.push({ criterion: 'Social category', result: 'nomatch', note: `This scheme is designated for ${catReq.join(' or ')} category. You selected ${answers.category}.` });
-  }
-
-  // Gender check
-  if (scheme.id === 's3' || scheme.id === 'st_tn1' || scheme.id === 'st_hp1') {
-    if (answers.gender === 'Female') {
-      checks.push({ criterion: 'Gender requirement', result: 'match', note: 'This scheme supports female students, matching your response.' });
-    } else {
-      checks.push({ criterion: 'Gender requirement', result: 'nomatch', note: 'This scheme is designated for female students only.' });
-    }
-  }
-
-  // Income check
-  const incomeLimit = scheme.id === 's1' ? 250000 : 800000;
-  const income = Number(answers.income);
-  if (!income && income !== 0) {
-    checks.push({ criterion: 'Annual family income', result: 'check', note: 'Income not provided. Confirm you hold a valid income certificate within the scheme threshold.' });
-  } else if (income <= incomeLimit) {
-    checks.push({ criterion: 'Annual family income', result: 'match', note: `Your income (₹${income.toLocaleString('en-IN')}) appears within the typical ₹${incomeLimit.toLocaleString('en-IN')} ceiling.` });
-  } else {
-    checks.push({ criterion: 'Annual family income', result: 'nomatch', note: `Your income (₹${income.toLocaleString('en-IN')}) exceeds the ₹${incomeLimit.toLocaleString('en-IN')} threshold.` });
-  }
-
-  // Education level
-  const eduMatch = scheme.educationLevel.includes(answers.eduLevel);
-  if (eduMatch) {
-    checks.push({ criterion: 'Education level', result: 'match', note: `${answers.eduLevel} is covered by this scheme.` });
-  } else {
-    checks.push({ criterion: 'Education level', result: 'nomatch', note: `This scheme covers: ${scheme.educationLevel.join(', ')}. Your level (${answers.eduLevel}) may not be covered.` });
-  }
-
-  // State check
-  if (scheme.state === 'All India') {
-    checks.push({ criterion: 'State / domicile', result: 'match', note: `This is an All India scheme — your domicile state (${answers.state}) is eligible.` });
-  } else if (answers.state === scheme.state) {
-    checks.push({ criterion: 'State / domicile', result: 'match', note: `Your domicile state (${answers.state}) matches the scheme requirement.` });
-  } else {
-    checks.push({ criterion: 'State / domicile', result: 'nomatch', note: `This state scheme requires ${scheme.state} domicile. You selected ${answers.state}.` });
-  }
-
-  // Marks check
-  const cgpa = Number(answers.cgpa);
-  if (cgpa >= 6.0 || (cgpa >= 50 && cgpa <= 100)) {
-    checks.push({ criterion: 'Academic marks / CGPA', result: 'match', note: `Your score (${cgpa}) appears to meet typical minimum academic requirements.` });
-  } else if (!cgpa) {
-    checks.push({ criterion: 'Academic marks / CGPA', result: 'check', note: 'Marks not provided. Confirm the exact academic threshold on the official portal.' });
-  } else {
-    checks.push({ criterion: 'Academic marks / CGPA', result: 'check', note: `Your marks (${cgpa}) may need confirmation against the official cut-off.` });
-  }
-
-  const matches = checks.filter(c => c.result === 'match').length;
-  const checkItems = checks.filter(c => c.result === 'check').length;
-  const noMatches = checks.filter(c => c.result === 'nomatch').length;
-
-  let overallState, overallLabel, bannerClass;
-  if (noMatches > 0) {
-    overallState = 'nomatch';
-    overallLabel = 'May not match';
+  let bannerClass;
+  if (overallState === 'nomatch') {
     bannerClass = 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200';
-  } else if (checkItems > 0) {
-    overallState = 'check';
-    overallLabel = 'Check these criteria';
+  } else if (overallState === 'check') {
     bannerClass = 'bg-saffron-50 border-saffron-200 text-saffron-700 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200';
   } else {
-    overallState = 'match';
-    overallLabel = 'Likely match';
     bannerClass = 'bg-forest-50 border-forest-200 text-forest-700 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200';
   }
 

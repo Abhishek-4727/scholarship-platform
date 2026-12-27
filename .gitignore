@@ -5,6 +5,7 @@
 # ============================================================
 .env
 .env.*
+!.env.example
 *.secret
 *.key
 *.pem
@@ -29,6 +30,7 @@ student-data/
 # Exception: keep any placeholder assets
 !assets/placeholder.*
 !assets/*.svg
+!assets/sathi-logo.png
 
 # ============================================================
 # OS files

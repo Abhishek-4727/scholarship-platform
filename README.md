@@ -24,21 +24,25 @@ Built for the **Design Thinking Lab** project using HTML5, Tailwind CSS (CDN), c
 ### Option 1 — Live Web App
 Open the deployed site directly: [https://scholarship-platform-bice.vercel.app](https://scholarship-platform-bice.vercel.app)
 
-### Option 2 — Local HTTP Server (Recommended for Local OAuth Testing)
+### Option 2 — Local Development Server (AI Backend + Google OAuth)
 
 ```bash
 # Clone the repository
 git clone https://github.com/Abhishek-4727/scholarship-platform.git
 cd scholarship-platform
 
-# Serve locally on port 8080 (Python 3)
-python -m http.server 8080
+# Create local environment file from example (do NOT commit .env)
+cp .env.example .env
+# Edit .env and set GEMINI_API_KEY=your_actual_key
+
+# Run local static + serverless /api/chat server on port 8080 (Node.js 18+)
+node dev-server.js
 
 # Open in browser:
 # http://localhost:8080
 ```
 
-> **Note:** Use `http://localhost:8080` rather than `file://` if testing Google Sign-In locally, as OAuth redirects require HTTP/HTTPS origins.
+> **Note:** Use `http://localhost:8080` rather than `file://` if testing Google Sign-In or Sathi AI locally, as OAuth redirects and `/api/chat` require HTTP/HTTPS origins. If you do not need live AI responses, `python -m http.server 8080` still runs the full prototype UI and Sathi displays matching scholarship cards in fallback mode.
 
 ---
 
@@ -63,22 +67,30 @@ All demo accounts use fictional names and test email addresses.
 
 ```text
 scholarship-platform/
+├── api/
+│   ├── _sathi-core.js          # Server-side Supabase retrieval, deterministic eligibility & safety guards
+│   └── chat.js                 # Vercel Serverless /api/chat endpoint (Google Gemini + rate limiting)
+├── dev-server.js               # Local Node.js dev server serving static files + /api/chat
+├── .env.example                # Environment variable template (never commit real keys)
+├── vercel.json                 # Vercel serverless function & security header configuration
 ├── index.html                  # App entry point, Tailwind theme config & script loader
-├── supabase-schema.sql         # Supabase SQL schema for tables & Row Level Security (RLS)
+├── supabase-schema.sql         # Supabase SQL schema, migrations & strict RLS policies
+├── supabase-seed.sql           # Idempotent SQL seed for all 38 schemes + college scholarships
 ├── .nojekyll                   # Static asset serving flag
 ├── .github/workflows/deploy.yml# Optional GitHub Pages workflow
 ├── css/
 │   └── style.css               # Warm light & dark mode CSS tokens, cards, chips, buttons
 ├── js/
 │   ├── data.js                 # 38 schemes across Central Govt & all 36 Indian States/UTs
-│   ├── core.js                 # AppState router, ThemeManager (light/dark), icons, badges
-│   ├── supabase.js             # Supabase client, Google OAuth, callback & sign-out handling
+│   ├── core.js                 # AppState router, shared eligibility engine, ThemeManager, icons
+│   ├── supabase.js             # Supabase client, Google OAuth, admin CRUD sync & profile consent
 │   ├── shell.js                # Role-separated navigation shell (sidebar + mobile bottom bar)
 │   ├── pages-public.js         # Landing page, 4-step preview, Google & demo role sign-in
 │   ├── pages-student.js        # Discovery dashboard, chips, directory, eligibility, checklist
-│   ├── pages-faculty.js        # Criteria setup, ranked applicant review, written-reason modal
-│   ├── pages-admin.js          # Admin overview, schemes, users, reports, audit, feedback form
-│   └── handlers.js             # Search/chip filters, save/reminder toggles, faculty & feedback actions
+│   ├── pages-faculty.js        # Criteria setup, ranked applicant review, written selection/rejection reasons
+│   ├── pages-admin.js          # Admin overview, scheme editor/Supabase sync, users, reports, audit
+│   ├── sathi.js                # Floating Sathi AI widget (consent, typing indicator, interactive cards)
+│   └── handlers.js             # Search/chip filters, save/reminder toggles, faculty & admin actions
 ├── assets/                     # Static assets directory
 ├── README.md
 └── .gitignore
@@ -123,10 +135,33 @@ The frontend connects using the Supabase project URL and **publishable** key in 
 - **Project URL:** `https://irsarlqrivvgjnyszuqw.supabase.co`
 - **Key Type:** Publishable (`sb_publishable_...`)
 
-### 2. SQL Schema (`supabase-schema.sql`)
-Run `supabase-schema.sql` in your Supabase **SQL Editor** to provision tables (`schemes`, `college_scholarships`, `student_applications`, `profiles`, `outdated_reports`, `feedback`) with Row Level Security (RLS) policies.
+### 2. SQL Schema & Seed (`supabase-schema.sql` + `supabase-seed.sql`)
+1. Open your Supabase **SQL Editor → New Query**, paste **`supabase-schema.sql`**, and click **Run** (creates/upgrades `schemes`, `college_scholarships`, `student_applications`, `profiles`, `outdated_reports`, `feedback`, full-text search indexes, and role-scoped RLS policies).
+2. Open a new query, paste **`supabase-seed.sql`**, and click **Run** to populate all 38 Central/State schemes and 2 college scholarships so Sathi AI queries live Supabase records dynamically.
 
-### 3. Google OAuth & Redirect URLs
+### 3. Sathi AI & Environment Variables (Gemini API Key)
+
+#### How to obtain a Google Gemini API Key
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with your Google account.
+2. Click **Create API Key** and select or create a Google Cloud project.
+3. Copy the generated key (never paste it into frontend JS or commit it to GitHub).
+
+#### Configure Environment Variables on Vercel
+1. Open your Vercel project → **Settings → Environment Variables**.
+2. Add the following variables for Production (and Preview/Development if desired):
+
+| Variable | Value | Required |
+|----------|-------|----------|
+| `GEMINI_API_KEY` | Your Google AI Studio API key | **Yes** (server-side secret) |
+| `AI_PROVIDER` | `gemini` (default; extensible to `openai_compatible`) | Optional |
+| `GEMINI_MODEL` | `gemini-2.0-flash` | Optional |
+| `SUPABASE_URL` | `https://irsarlqrivvgjnyszuqw.supabase.co` | Recommended |
+| `SUPABASE_ANON_KEY` | `sb_publishable_yBH5GdD4kSQFmXOZeSEGUA_QLkvT1Pp` | Recommended |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (optional) | Optional |
+
+3. Redeploy in Vercel after adding `GEMINI_API_KEY`.
+
+### 4. Google OAuth & Redirect URLs
 In **Google Cloud Console** (Web OAuth 2.0 Client ID):
 - **Authorized JavaScript origins:**
   - `https://scholarship-platform-bice.vercel.app`
@@ -147,8 +182,8 @@ In **Supabase Dashboard → Authentication → URL Configuration**:
 ## Deployment (Vercel)
 
 1. Import `Abhishek-4727/scholarship-platform` in Vercel (**Framework Preset:** `Other`, Root `./`, no build command).
-2. Deployments update automatically on push to `main`.
-3. No Vercel environment secrets are required for this static prototype.
+2. Vercel automatically deploys static assets plus serverless functions in `api/*.js` (`api/chat.js`) configured by `vercel.json`.
+3. Add `GEMINI_API_KEY` in **Project Settings → Environment Variables** before using live AI responses in production.
 
 **Live URL:** [https://scholarship-platform-bice.vercel.app](https://scholarship-platform-bice.vercel.app)
 

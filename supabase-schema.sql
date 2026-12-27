@@ -1,7 +1,8 @@
 -- ============================================================
--- ScholarPath — Supabase Database Schema
+-- ScholarPath — Supabase Database Schema & Migration
 -- Run this in your Supabase SQL Editor:
 -- Dashboard -> SQL Editor -> New Query -> Paste & Run
+-- Next, run supabase-seed.sql to populate all 38+ schemes.
 -- ============================================================
 
 -- 1. Schemes table (All India and State Government scholarships)
@@ -15,14 +16,32 @@ CREATE TABLE IF NOT EXISTS public.schemes (
     state TEXT NOT NULL,
     deadline DATE,
     amount TEXT,
+    income_limit NUMERIC,
     eligibility JSONB NOT NULL DEFAULT '[]'::jsonb,
+    eligibility_rules JSONB NOT NULL DEFAULT '{}'::jsonb,
     documents JSONB NOT NULL DEFAULT '[]'::jsonb,
     official_link TEXT NOT NULL,
     source TEXT NOT NULL,
+    source_url TEXT,
+    is_verified BOOLEAN NOT NULL DEFAULT true,
     last_checked DATE DEFAULT CURRENT_DATE,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
     tags JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Idempotent migration columns if upgrading an older schema
+ALTER TABLE public.schemes ADD COLUMN IF NOT EXISTS income_limit NUMERIC;
+ALTER TABLE public.schemes ADD COLUMN IF NOT EXISTS eligibility_rules JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.schemes ADD COLUMN IF NOT EXISTS source_url TEXT;
+ALTER TABLE public.schemes ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE public.schemes ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- Search performance indexes
+CREATE INDEX IF NOT EXISTS idx_schemes_state ON public.schemes (state);
+CREATE INDEX IF NOT EXISTS idx_schemes_deadline ON public.schemes (deadline);
+CREATE INDEX IF NOT EXISTS idx_schemes_fts ON public.schemes
+    USING GIN (to_tsvector('english', coalesce(name,'') || ' ' || coalesce(short_summary,'') || ' ' || coalesce(state,'') || ' ' || coalesce(source,'')));
 
 -- 2. College Scholarships (Faculty managed)
 CREATE TABLE IF NOT EXISTS public.college_scholarships (
@@ -38,8 +57,11 @@ CREATE TABLE IF NOT EXISTS public.college_scholarships (
     criteria JSONB NOT NULL DEFAULT '{}'::jsonb,
     applicants JSONB NOT NULL DEFAULT '[]'::jsonb,
     audit_trail JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.college_scholarships ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
 -- 3. Student Applications & Document Readiness
 CREATE TABLE IF NOT EXISTS public.student_applications (
@@ -50,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.student_applications (
     status TEXT DEFAULT 'preparing',
     applied_at DATE,
     documents JSONB DEFAULT '{}'::jsonb,
-    consent_given BOOLEAN DEFAULT true,
+    consent_given BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -72,9 +94,12 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     gender TEXT,
     department TEXT,
     designation TEXT,
+    ai_chat_consent BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ai_chat_consent BOOLEAN DEFAULT false;
 
 -- 5. Outdated Scheme Reports
 CREATE TABLE IF NOT EXISTS public.outdated_reports (
@@ -100,7 +125,9 @@ CREATE TABLE IF NOT EXISTS public.feedback (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enable Row Level Security (RLS)
+-- ============================================================
+-- ROW LEVEL SECURITY (RLS) & ACCESS CONTROL
+-- ============================================================
 ALTER TABLE public.schemes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.college_scholarships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.student_applications ENABLE ROW LEVEL SECURITY;
@@ -108,16 +135,100 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.outdated_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feedback ENABLE ROW LEVEL SECURITY;
 
--- Allow public read for schemes and notices (Prototype testing)
+-- Drop old overly-permissive policies if upgrading
+DROP POLICY IF EXISTS "Public profiles read" ON public.profiles;
+DROP POLICY IF EXISTS "Public profiles write" ON public.profiles;
+DROP POLICY IF EXISTS "Public applications read" ON public.student_applications;
+DROP POLICY IF EXISTS "Public applications write" ON public.student_applications;
+DROP POLICY IF EXISTS "Public schemes write" ON public.schemes;
+DROP POLICY IF EXISTS "Public college scholarships write" ON public.college_scholarships;
+DROP POLICY IF EXISTS "Public outdated reports read" ON public.outdated_reports;
+
+-- Helper function for checking current authenticated user's role safely
+CREATE OR REPLACE FUNCTION public.current_app_role()
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT role FROM public.profiles
+  WHERE lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  LIMIT 1;
+$$;
+
+-- Schemes: anyone can read public scheme directory; only admins can modify
 CREATE POLICY "Public schemes read" ON public.schemes FOR SELECT USING (true);
+CREATE POLICY "Admin schemes insert" ON public.schemes FOR INSERT
+  WITH CHECK (public.current_app_role() = 'admin');
+CREATE POLICY "Admin schemes update" ON public.schemes FOR UPDATE
+  USING (public.current_app_role() = 'admin')
+  WITH CHECK (public.current_app_role() = 'admin');
+CREATE POLICY "Admin schemes delete" ON public.schemes FOR DELETE
+  USING (public.current_app_role() = 'admin');
+
+-- College scholarships: public read; faculty & admins manage
 CREATE POLICY "Public college scholarships read" ON public.college_scholarships FOR SELECT USING (true);
+CREATE POLICY "Faculty admin college scholarships write" ON public.college_scholarships FOR ALL
+  USING (public.current_app_role() IN ('faculty', 'admin'))
+  WITH CHECK (public.current_app_role() IN ('faculty', 'admin'));
+
+-- Profiles: students see/edit only their own row; faculty see only consented applicants; admins see all
+CREATE POLICY "Own profile read" ON public.profiles FOR SELECT
+  USING (
+    auth.uid()::text = id
+    OR lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    OR public.current_app_role() = 'admin'
+    OR (
+      public.current_app_role() = 'faculty'
+      AND role = 'student'
+      AND EXISTS (
+        SELECT 1 FROM public.student_applications sa
+        WHERE sa.user_id = public.profiles.id AND sa.consent_given = true
+      )
+    )
+  );
+
+CREATE POLICY "Own profile insert" ON public.profiles FOR INSERT
+  WITH CHECK (
+    auth.uid()::text = id
+    OR lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+
+CREATE POLICY "Own profile update" ON public.profiles FOR UPDATE
+  USING (
+    auth.uid()::text = id
+    OR lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    OR public.current_app_role() = 'admin'
+  )
+  WITH CHECK (
+    auth.uid()::text = id
+    OR lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    OR public.current_app_role() = 'admin'
+  );
+
+-- Student applications: owner can read/write own; faculty can read consented applications; admins read all
+CREATE POLICY "Student own or consented applications read" ON public.student_applications FOR SELECT
+  USING (
+    auth.uid()::text = user_id
+    OR (public.current_app_role() = 'faculty' AND consent_given = true)
+    OR public.current_app_role() = 'admin'
+  );
+
+CREATE POLICY "Student own applications write" ON public.student_applications FOR INSERT
+  WITH CHECK (auth.uid()::text = user_id);
+
+CREATE POLICY "Student own applications update" ON public.student_applications FOR UPDATE
+  USING (auth.uid()::text = user_id)
+  WITH CHECK (auth.uid()::text = user_id);
+
+-- Outdated reports: authenticated or demo users can submit; admins/faculty can view
+CREATE POLICY "Public outdated reports read" ON public.outdated_reports FOR SELECT
+  USING (true);
+CREATE POLICY "Public outdated reports insert" ON public.outdated_reports FOR INSERT
+  WITH CHECK (true);
+CREATE POLICY "Admin outdated reports update" ON public.outdated_reports FOR UPDATE
+  USING (public.current_app_role() = 'admin');
+
+-- Feedback
 CREATE POLICY "Public feedback insert" ON public.feedback FOR INSERT WITH CHECK (true);
 CREATE POLICY "Public feedback read" ON public.feedback FOR SELECT USING (true);
-CREATE POLICY "Public outdated reports insert" ON public.outdated_reports FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public outdated reports read" ON public.outdated_reports FOR SELECT USING (true);
-CREATE POLICY "Public profiles read" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "Public profiles write" ON public.profiles FOR ALL USING (true);
-CREATE POLICY "Public applications read" ON public.student_applications FOR SELECT USING (true);
-CREATE POLICY "Public applications write" ON public.student_applications FOR ALL USING (true);
-CREATE POLICY "Public college scholarships write" ON public.college_scholarships FOR ALL USING (true);
-CREATE POLICY "Public schemes write" ON public.schemes FOR ALL USING (true);

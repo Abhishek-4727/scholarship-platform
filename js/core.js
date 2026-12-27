@@ -118,6 +118,7 @@ window.AppState = {
         savedSchemes: user.savedSchemes,
         reminderSchemes: user.reminderSchemes,
         applications: user.applications,
+        aiChatConsent: user.aiChatConsent,
         consentFaculty: user.consentFaculty,
         consentDocs: user.consentDocs,
         consentReminders: user.consentReminders
@@ -319,6 +320,97 @@ window.utils = {
     const scores = { cgpa: cgpaScore, income: incomeScore, attendance: attendanceScore, achievements: achievementsScore };
     const total = cgpaScore + incomeScore + attendanceScore + achievementsScore;
     return { scores, total };
+  },
+  evaluateSchemeEligibility(answers, scheme) {
+    const a = answers || {};
+    const checks = [];
+    const missingFields = [];
+
+    const catReq = Array.isArray(scheme.category) && scheme.category.length ? scheme.category : ['All'];
+    if (catReq.includes('All')) {
+      checks.push({ criterion: 'Social category', result: 'match', note: `This scheme is open to all categories. Your category (${a.category || 'selected'}) is eligible.` });
+    } else if (!a.category) {
+      missingFields.push('social category');
+      checks.push({ criterion: 'Social category', result: 'check', note: `Designated for ${catReq.join(' or ')} category. Confirm your category.` });
+    } else if (catReq.includes(a.category) || (a.category === 'General' && catReq.includes('EWS'))) {
+      checks.push({ criterion: 'Social category', result: 'match', note: `Your category (${a.category}) matches the scheme requirements (${catReq.join(', ')}).` });
+    } else {
+      checks.push({ criterion: 'Social category', result: 'nomatch', note: `This scheme is designated for ${catReq.join(' or ')} category. You selected ${a.category}.` });
+    }
+
+    const isFemaleOnly = scheme.genderRequired === 'Female' || scheme.id === 's3' || scheme.id === 'st_tn1' || scheme.id === 'st_hp1';
+    if (isFemaleOnly) {
+      if (!a.gender || a.gender === 'Not specified') {
+        missingFields.push('gender');
+        checks.push({ criterion: 'Gender requirement', result: 'check', note: 'This scheme supports female students. Confirm your gender.' });
+      } else if (a.gender === 'Female') {
+        checks.push({ criterion: 'Gender requirement', result: 'match', note: 'This scheme supports female students, matching your response.' });
+      } else {
+        checks.push({ criterion: 'Gender requirement', result: 'nomatch', note: 'This scheme is designated for female students only.' });
+      }
+    }
+
+    const incomeLimit = Number(scheme.incomeLimit || (scheme.id === 's1' ? 250000 : 800000));
+    const hasIncome = a.income !== undefined && a.income !== null && a.income !== '' && !Number.isNaN(Number(a.income));
+    if (!hasIncome) {
+      missingFields.push('annual family income');
+      checks.push({ criterion: 'Annual family income', result: 'check', note: `Income not provided. Confirm you hold a valid income certificate within ₹${incomeLimit.toLocaleString('en-IN')}.` });
+    } else {
+      const income = Number(a.income);
+      if (income <= incomeLimit) {
+        checks.push({ criterion: 'Annual family income', result: 'match', note: `Your income (₹${income.toLocaleString('en-IN')}) appears within the typical ₹${incomeLimit.toLocaleString('en-IN')} ceiling.` });
+      } else {
+        checks.push({ criterion: 'Annual family income', result: 'nomatch', note: `Your income (₹${income.toLocaleString('en-IN')}) exceeds the ₹${incomeLimit.toLocaleString('en-IN')} threshold.` });
+      }
+    }
+
+    const eduLevel = a.eduLevel || '';
+    const allowedEdu = Array.isArray(scheme.educationLevel) ? scheme.educationLevel : ['Undergraduate'];
+    if (!eduLevel) {
+      missingFields.push('education level');
+      checks.push({ criterion: 'Education level', result: 'check', note: `This scheme covers: ${allowedEdu.join(', ')}. Confirm your current level.` });
+    } else if (allowedEdu.includes(eduLevel)) {
+      checks.push({ criterion: 'Education level', result: 'match', note: `${eduLevel} is covered by this scheme.` });
+    } else {
+      checks.push({ criterion: 'Education level', result: 'nomatch', note: `This scheme covers: ${allowedEdu.join(', ')}. Your level (${eduLevel}) may not be covered.` });
+    }
+
+    if (scheme.state === 'All India') {
+      checks.push({ criterion: 'State / domicile', result: 'match', note: `This is an All India scheme — your domicile state (${a.state || 'India'}) is eligible.` });
+    } else if (!a.state) {
+      missingFields.push('domicile state');
+      checks.push({ criterion: 'State / domicile', result: 'check', note: `This state scheme requires ${scheme.state} domicile. Confirm your state.` });
+    } else if (a.state === scheme.state) {
+      checks.push({ criterion: 'State / domicile', result: 'match', note: `Your domicile state (${a.state}) matches the scheme requirement.` });
+    } else {
+      checks.push({ criterion: 'State / domicile', result: 'nomatch', note: `This state scheme requires ${scheme.state} domicile. You selected ${a.state}.` });
+    }
+
+    const cgpa = Number(a.cgpa);
+    if (!a.cgpa && a.cgpa !== 0) {
+      missingFields.push('academic marks / CGPA');
+      checks.push({ criterion: 'Academic marks / CGPA', result: 'check', note: 'Marks not provided. Confirm the exact academic threshold on the official portal.' });
+    } else if ((cgpa >= 6.0 && cgpa <= 10) || (cgpa >= 50 && cgpa <= 100)) {
+      checks.push({ criterion: 'Academic marks / CGPA', result: 'match', note: `Your score (${cgpa}) appears to meet typical minimum academic requirements.` });
+    } else {
+      checks.push({ criterion: 'Academic marks / CGPA', result: 'check', note: `Your marks (${cgpa}) may need confirmation against the official cut-off.` });
+    }
+
+    const matches = checks.filter(c => c.result === 'match').length;
+    const checkItems = checks.filter(c => c.result === 'check').length;
+    const noMatches = checks.filter(c => c.result === 'nomatch').length;
+
+    let overallState = 'match';
+    let overallLabel = 'Likely match';
+    if (noMatches > 0) {
+      overallState = 'nomatch';
+      overallLabel = 'May not match';
+    } else if (checkItems > 0) {
+      overallState = 'check';
+      overallLabel = 'Check these criteria';
+    }
+
+    return { checks, matches, checkItems, noMatches, overallState, overallLabel, missingFields };
   },
   toast(msg, type='success') {
     const t = document.createElement('div');
