@@ -132,9 +132,10 @@ async function callConfiguredAI({ systemInstruction, userPrompt }) {
       const configuredModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
       const candidateModels = [...new Set([
         configuredModel,
-        'gemini-2.5-flash',
+        'gemini-flash-lite-latest',
+        'gemini-3-flash-preview',
         'gemini-flash-latest',
-        'gemini-2.5-flash-lite'
+        'gemini-2.5-flash'
       ].filter(Boolean))];
 
       let resp = null;
@@ -159,7 +160,8 @@ async function callConfiguredAI({ systemInstruction, userPrompt }) {
           })
         });
         bodyText = await resp.text();
-        if (resp.status !== 404) break;
+        if (resp.ok) break;
+        if (![404, 429, 500, 502, 503].includes(resp.status)) break;
       }
 
       if (!resp || !resp.ok) {

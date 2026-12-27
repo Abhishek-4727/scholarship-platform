@@ -154,7 +154,7 @@ The frontend connects using the Supabase project URL and **publishable** key in 
 |----------|-------|----------|
 | `GEMINI_API_KEY` | Your Google AI Studio API key | **Yes** (server-side secret) |
 | `AI_PROVIDER` | `gemini` (default; extensible to `openai_compatible`) | Optional |
-| `GEMINI_MODEL` | `gemini-2.0-flash` | Optional |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Optional |
 | `SUPABASE_URL` | `https://irsarlqrivvgjnyszuqw.supabase.co` | Recommended |
 | `SUPABASE_ANON_KEY` | `sb_publishable_yBH5GdD4kSQFmXOZeSEGUA_QLkvT1Pp` | Recommended |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (optional) | Optional |
