@@ -129,7 +129,7 @@ async function callConfiguredAI({ systemInstruction, userPrompt }) {
         throw err;
       }
 
-      const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
       const resp = await fetch(endpoint, {
@@ -154,6 +154,7 @@ async function callConfiguredAI({ systemInstruction, userPrompt }) {
       if (!resp.ok) {
         const err = new Error(`AI provider returned HTTP ${resp.status}`);
         err.code = resp.status === 429 ? 'AI_RATE_LIMITED' : 'AI_UPSTREAM_ERROR';
+        err.upstreamStatus = resp.status;
         err.detail = bodyText.slice(0, 300);
         throw err;
       }
@@ -405,7 +406,7 @@ module.exports = async function handler(req, res) {
       ? 'Sathi timed out waiting for the AI model. Showing matching verified scholarship records below.'
       : code === 'AI_RATE_LIMITED'
       ? 'The AI provider is temporarily busy. Please try again in a moment.'
-      : 'Sathi could not reach the AI model right now, but matching scholarship records are listed below.';
+      : `Sathi could not reach the AI model right now${err.upstreamStatus ? ` (provider HTTP ${err.upstreamStatus})` : ''}, but matching scholarship records are listed below.`;
 
     return res.status(status).json({
       ok: false,

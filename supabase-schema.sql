@@ -126,6 +126,15 @@ CREATE TABLE IF NOT EXISTS public.feedback (
 );
 
 -- ============================================================
+-- TABLE GRANTS FOR SUPABASE API ROLES (Required alongside RLS)
+-- ============================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.schemes, public.college_scholarships, public.outdated_reports, public.feedback TO anon, authenticated;
+GRANT INSERT ON public.outdated_reports, public.feedback TO anon, authenticated;
+GRANT ALL ON public.profiles, public.student_applications TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.schemes, public.college_scholarships, public.outdated_reports TO authenticated;
+
+-- ============================================================
 -- ROW LEVEL SECURITY (RLS) & ACCESS CONTROL
 -- ============================================================
 ALTER TABLE public.schemes ENABLE ROW LEVEL SECURITY;
