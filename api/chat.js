@@ -129,32 +129,44 @@ async function callConfiguredAI({ systemInstruction, userPrompt }) {
         throw err;
       }
 
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const configuredModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+      const candidateModels = [...new Set([
+        configuredModel,
+        'gemini-2.5-flash',
+        'gemini-flash-latest',
+        'gemini-2.5-flash-lite'
+      ].filter(Boolean))];
 
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 900,
-            responseMimeType: 'application/json'
-          }
-        })
-      });
+      let resp = null;
+      let bodyText = '';
+      for (const model of candidateModels) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 900,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        bodyText = await resp.text();
+        if (resp.status !== 404) break;
+      }
 
-      const bodyText = await resp.text();
-      if (!resp.ok) {
-        const err = new Error(`AI provider returned HTTP ${resp.status}`);
-        err.code = resp.status === 429 ? 'AI_RATE_LIMITED' : 'AI_UPSTREAM_ERROR';
-        err.upstreamStatus = resp.status;
+      if (!resp || !resp.ok) {
+        const status = resp ? resp.status : 502;
+        const err = new Error(`AI provider returned HTTP ${status}`);
+        err.code = status === 429 ? 'AI_RATE_LIMITED' : 'AI_UPSTREAM_ERROR';
+        err.upstreamStatus = status;
         err.detail = bodyText.slice(0, 300);
         throw err;
       }
